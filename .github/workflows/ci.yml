@@ -1,0 +1,45 @@
+name: Validate and build Windows artifacts
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install pinned dependencies
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python -m pip install -r requirements.lock
+      - name: Python checks
+        run: |
+          .venv/Scripts/ruff check backend native-host updater scripts tests
+          .venv/Scripts/ruff format --check backend native-host updater scripts tests
+          .venv/Scripts/python -m mypy backend/app --follow-imports=silent --ignore-missing-imports
+          .venv/Scripts/python -m pytest -q
+          .venv/Scripts/python -m pip_audit -r requirements-runtime.lock
+      - name: Build portable
+        shell: powershell
+        run: ./scripts/build.ps1
+      - name: Frontend dependency audit
+        run: |
+          cd frontend
+          npm audit
+      - name: Extension dependency audit
+        run: |
+          cd extension
+          npm audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalVoice-Windows-development
+          path: |
+            dist/LocalVoice-Portable-x64.zip
+            extension/dist/
+          retention-days: 7

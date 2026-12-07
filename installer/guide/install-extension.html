@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>Подключение расширения · Lovox</title>
+  <link rel="stylesheet" href="install-extension.css">
+  <script src="install-extension.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><span class="brand">Lovox</span><span class="badge">Установка завершена</span></header>
+    <h1>Расширение — по желанию</h1>
+    <p>Основное приложение уже работает через ярлык Lovox. Расширение нужно только для озвучивания страниц браузера.</p><p class="lead">Установщик уже сохранил расширение на ваш компьютер и настроил связь с приложением. Отдельно скачивать или распаковывать ZIP не нужно.</p>
+    <section class="browser-choice" aria-label="Выбор браузера">
+      <label for="browser">Ваш браузер</label>
+      <select id="browser"><option value="chrome">Google Chrome</option><option value="edge">Microsoft Edge</option><option value="brave">Brave</option><option value="opera">Opera</option></select>
+    </section>
+    <ol class="steps">
+      <li><div><h2>Откройте страницу расширений</h2><p>Скопируйте этот адрес, вставьте его в адресную строку браузера и нажмите Enter.</p><div class="copy-row"><input id="extensions-url" readonly aria-label="Адрес страницы расширений" value="chrome://extensions/"><button id="copy-address" type="button">Скопировать адрес</button></div></div></li>
+      <li><div><h2>Включите «Режим разработчика»</h2><p>Найдите переключатель на странице расширений и включите его.</p></div></li>
+      <li><div><h2>Нажмите «Загрузить распакованное расширение»</h2><p>В окне выбора папки вставьте путь ниже и подтвердите выбор. Выбирайте саму папку <strong>extension</strong>, а не ZIP-архив.</p><div class="copy-row"><input id="extension-path" readonly aria-label="Папка установленного расширения"><button id="copy-path" type="button">Скопировать путь</button></div><p class="hint">Путь указан для вашей установки. Папку extension оставьте на месте — браузер будет использовать её при следующих запусках.</p></div></li>
+      <li><div><h2>Закрепите Lovox на панели браузера</h2><p>Откройте меню расширений, найдите Lovox и закрепите его. Нажмите значок Lovox, затем «Открыть Lovox».</p></div></li>
+    </ol>
+    <div id="copy-status" role="status" aria-live="polite"></div>
+    <aside><h2>Первый запуск</h2><p>В студии откройте «Модели» и установите нейросеть. Для работы с образцами голоса и экспорта MP3/FLAC/OGG там же установите аудиокомпонент. После этого озвучивание работает локально.</p></aside>
+    <footer><p>Эта инструкция доступна повторно через меню «Пуск» → «Подключить расширение LocalVoice» или файл install-extension.html в папке приложения.</p><p>Архив LocalVoice-Extension.zip также установлен рядом с этой страницей — он нужен только для переноса или резервной копии.</p></footer>
+  </main>
+</body>
+</html>

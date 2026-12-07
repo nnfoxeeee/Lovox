@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/OpenMOSS/MOSS-TTS-Nano",
+  "revision": "dc75ef90620157bc73cd2950614c79b4eba3ee01",
+  "changes": [
+    "SoundFile/FFmpeg audio loading replaces torch/torchaudio",
+    "Removed CLI defaults import; inference unchanged",
+    "0.2.5 cleanup removed the retired vendored inference source."
+  ],
+  "status": "Retired; provenance only, no runtime code, weights or distribution in Lovox."
+}

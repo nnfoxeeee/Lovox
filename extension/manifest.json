@@ -1,0 +1,60 @@
+{
+  "manifest_version": 3,
+  "name": "Lovox",
+  "version": "0.1.0",
+  "minimum_chrome_version": "116",
+  "description": "Локальное нейросетевое озвучивание текста. Запускается только по вашему запросу.",
+  "permissions": [
+    "nativeMessaging",
+    "contextMenus",
+    "storage",
+    "offscreen",
+    "scripting",
+    "activeTab",
+    "notifications"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "https://api.github.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "LocalVoice"
+  },
+  "commands": {
+    "speak": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Озвучить выделенный текст"
+    },
+    "pause": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Пауза или продолжение"
+    },
+    "stop": {
+      "suggested_key": {
+        "default": "Alt+Shift+X"
+      },
+      "description": "Остановить озвучивание"
+    },
+    "next": {
+      "description": "Следующее предложение"
+    },
+    "previous": {
+      "description": "Предыдущее предложение"
+    },
+    "studio": {
+      "description": "Открыть веб-студию"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:* https://api.github.com; media-src blob: http://127.0.0.1:*"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoAYmc4BR/n5eJZXj1HoOCJ+TizXiw/LIoFr3KNjbO0OmZGjB8QNIbl5rxo6FXPaiqH9tju/2ihrrqhkvjSgznJmbktQmnrWy6zunm4HsH94Na2uzwHcHMxAPde3aQ9VifGorIkZU8F3UgGv67IlLScBjo9jHR4nplB0sJPTipl0IfVSdyBsI4mjGf4V7W70zlgc+3GjSd4R3XDLJlSAFQImho+HHCE7hTlsrVlo3nkFFxZIb2UJ8SkWeJ3X8W27jm7bYqD6VIXgJ6gZn0AbMDHMuh9+Vb51KR0dKmkL/CmAFIi55rFpddFLAAbn1u+gp3jWQtEafYKy+5N3t3se1FwIDAQAB"
+}

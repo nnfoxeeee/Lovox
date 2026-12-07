@@ -1,0 +1,53 @@
+/* Isolated native WebView2 acceptance. Never connect to a user's browser. */
+const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
+(async()=>{
+  const browser=await chromium.connectOverCDP('http://127.0.0.1:'+process.argv[2]);
+  const page=browser.contexts().flatMap(c=>c.pages()).find(p=>p.url().startsWith(process.argv[3]));
+  if(!page)throw Error('Native window did not load the local studio');
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  await page.waitForSelector('textarea');
+  for(const name of ['Маша · Kokoro RU','Света · Kokoro RU']){
+    await page.getByRole('option',{name,exact:true}).first().waitFor({state:'attached'});
+  }
+  if(await page.getByRole('option',{name:/Ava|Saki|Qwen/}).count())throw Error('Foreign voice is still offered');
+  const deferred=page.getByRole('button',{name:'После генерации',exact:true});
+  const streaming=page.getByRole('button',{name:'По мере готовности',exact:true});
+  await deferred.click();
+  await page.waitForFunction(()=>document.querySelector('.playback-mode button:last-child')?.getAttribute('aria-pressed')==='true');
+  await page.reload();await page.waitForSelector('textarea');
+  if(await deferred.getAttribute('aria-pressed')!=='true')throw Error('Playback mode did not survive reload');
+  await streaming.click();
+  await page.waitForFunction(()=>document.querySelector('.playback-mode button:first-child')?.getAttribute('aria-pressed')==='true');
+  await page.getByRole('button',{name:'Настройки',exact:true}).first().click();
+  await page.getByRole('button',{name:'Модели',exact:true}).click();
+  await page.getByRole('heading',{name:'tiny-voca-ru · готовые русские F/M'}).waitFor();
+  await page.getByRole('heading',{name:'Kokoro RU · Маша и Света'}).waitFor();
+  await page.getByRole('heading',{name:'F5 Russian · клонирование голоса'}).waitFor();
+  if(await page.getByText('MOSS-TTS-Nano',{exact:true}).count())throw Error('Retired model still visible');
+  if(process.argv[5]){
+    const tiny=page.locator('section.card').filter({has:page.getByRole('heading',{name:'tiny-voca-ru · готовые русские F/M',exact:true})});
+    await tiny.getByRole('button',{name:'Из папки',exact:true}).click();
+    await page.getByRole('textbox',{name:'Папка с весами',exact:true}).fill(process.argv[5]);
+    await page.getByRole('button',{name:'Проверить и установить',exact:true}).click();
+    await page.getByText('Веса проверены и установлены. Выберите голос в чате.',{exact:true}).waitFor();
+  }
+  await page.getByRole('button',{name:'Настройки',exact:true}).last().click();
+  await page.getByText('Персональные голоса озвучиваются русской моделью F5.',{exact:false}).waitFor();
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+  await page.screenshot({path:process.argv[4]});
+  const result=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem('localvoice-token');
+    const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+    const voices=await (await fetch('/api/voices',{headers})).json();
+    if(!voices.some(v=>v.id==='tiny-ru-F'))throw Error('Russian model voices missing');
+    // Keep an extra extension-like lease alive: closing the window must still stop everything.
+    await fetch('/api/sessions',{method:'POST',headers});
+    const response=await fetch('/api/v1/chats',{method:'POST',headers,body:JSON.stringify({text:'Доброе утро! '.repeat(400),voice:'tiny-ru-F'})});
+    if(!response.ok)throw Error(await response.text());
+    return {chatCreated:true};
+  });
+  if(errors.length)throw Error(errors.join('\n'));
+  console.log(JSON.stringify({...result,russianCatalogOnly:true,kokoroVoicesVisible:true,playbackModePersisted:true,modelSettingsVisible:true,offlineImportUi:!!process.argv[5],pageErrors:errors}));
+  // Drop the QA transport without sending Browser.close to embedded WebView2.
+  process.exit(0);
+})().catch(e=>{console.error(e);process.exit(1);});

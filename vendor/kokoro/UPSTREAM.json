@@ -1,0 +1,9 @@
+{
+  "repo": "https://huggingface.co/zaakirio/kokoro-ru",
+  "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+  "license": "Apache-2.0 (code); OpenRAIL (model)",
+  "changes": [
+    "Retain only pure Russian phonology functions from ru_g2p.py.",
+    "Use FullStress and an independent espeak-ng CLI; never dynamically link its GPL library in Lovox."
+  ]
+}

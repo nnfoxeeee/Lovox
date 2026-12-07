@@ -1,0 +1,38 @@
+name: Prepare signed release artifacts
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    environment: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install pinned dependencies
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python -m pip install -r requirements.lock
+      - name: Build and verify
+        shell: powershell
+        run: ./scripts/build.ps1
+      - name: Sign release package
+        env:
+          LOCALVOICE_RELEASE_KEY: ${{ secrets.LOCALVOICE_RELEASE_KEY }}
+        run: .venv/Scripts/python scripts/make_update.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalVoice-signed-release-candidate
+          path: |
+            dist/LocalVoice-Portable-x64.zip
+            dist/LocalVoice-Update-x64.zip
+            dist/update-manifest.json
+            dist/update-manifest.sig
+            dist/SHA256SUMS.txt

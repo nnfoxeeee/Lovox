@@ -1,0 +1,19 @@
+{
+  "version": "1.52.0",
+  "license": "GPL-3.0-or-later",
+  "changes": "Unmodified upstream executables; used only as a separate IPA CLI, never as audio.",
+  "downloads": {
+    "espeak-ng.msi": [
+      "https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-ng.msi",
+      "7f673c709ea5dd579d3b5ebb98688cc575328a6ab7438d2bc405b88cedaeafb9"
+    ],
+    "source-1.52.0.tar.gz": [
+      "https://codeload.github.com/espeak-ng/espeak-ng/tar.gz/refs/tags/1.52.0",
+      "bb4338102ff3b49a81423da8a1a158b420124b055b60fa76cfb4b18677130a23"
+    ]
+  },
+  "binaries": {
+    "espeak-ng.exe": "3080ec3822c1b266ef557c710bc79a97d20a7ab133a34bac308b81ab0afc733e",
+    "libespeak-ng.dll": "e737572df0a35a32b7bd444537c661c1c916b13b0b91351030c7f1d531307beb"
+  }
+}

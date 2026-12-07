@@ -1,0 +1,5 @@
+Russian phonology adapted from ru_g2p.py by zaakirio, Kokoro RU.
+https://huggingface.co/zaakirio/kokoro-ru
+Upstream revision and changes are listed in UPSTREAM.json.
+Original code is Apache-2.0; neural weights are separately licensed under OpenRAIL.
+eSpeak is an independent GPL CLI program. No eSpeak library is linked into Lovox.

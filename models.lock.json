@@ -1,0 +1,188 @@
+{
+  "tiny-voca-ru": {
+    "name": "tiny-voca-ru · готовые русские F/M",
+    "license": "Apache-2.0",
+    "files": [
+      {
+        "path": "onnx/model.onnx",
+        "remote": "onnx/model.onnx",
+        "repo": "egnch/tiny-voca-ru",
+        "revision": "406538817cc365e55b6571c12b81ca74e4cb878c",
+        "size": 21398935,
+        "sha256": "52427c7cba5cd0ae92634d93fd52ed7fb42935617bb3393f0d89a9d069210f42"
+      },
+      {
+        "path": "onnx/model.json",
+        "remote": "onnx/model.json",
+        "repo": "egnch/tiny-voca-ru",
+        "revision": "406538817cc365e55b6571c12b81ca74e4cb878c",
+        "size": 928,
+        "sha256": "7d2e5e81352cc4bf84dad569dc52ce5d1e444e3010685564bdb68b38c68d5ee7"
+      },
+      {
+        "path": "onnx/omograph.onnx",
+        "remote": "onnx/omograph.onnx",
+        "repo": "egnch/tiny-voca-ru",
+        "revision": "406538817cc365e55b6571c12b81ca74e4cb878c",
+        "size": 10517401,
+        "sha256": "420bb1c83a5c3b5de01692fc7f73be333c6ffb181c30fe32b42294ebaa205b7d"
+      },
+      {
+        "path": "LICENSE",
+        "remote": "LICENSE",
+        "repo": "egnch/tiny-voca-ru",
+        "revision": "406538817cc365e55b6571c12b81ca74e4cb878c",
+        "size": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "path": "NOTICE",
+        "remote": "NOTICE",
+        "repo": "egnch/tiny-voca-ru",
+        "revision": "406538817cc365e55b6571c12b81ca74e4cb878c",
+        "size": 1167,
+        "sha256": "b4aa174906ece3851ad63e42f219e00ea289a30ffc37b8d11b812de15b60e3dd"
+      }
+    ]
+  },
+  "kokoro-ru": {
+    "name": "Kokoro RU · Маша и Света",
+    "license": "OpenRAIL · фонетические данные eSpeak GPL-3.0-or-later",
+    "files": [
+      {
+        "path": "onnx/model_quantized.onnx",
+        "remote": "onnx/model_quantized.onnx",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 138285043,
+        "sha256": "03ab70fbd197ea249cca965cdda0cf76575c2cee45a30f673e67f42c830c69de"
+      },
+      {
+        "path": "config.json",
+        "remote": "config.json",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 2542,
+        "sha256": "e4da95d48ae0f937adeda8dd99a804941913327e6d7607a7a15de11abb69a120"
+      },
+      {
+        "path": "voices/masha.bin",
+        "remote": "voices/masha.bin",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 522240,
+        "sha256": "627c261c34391d16f3b7b21a3aad73e289d97623a4eb5f125a8b7e7fe214b97a"
+      },
+      {
+        "path": "voices/sveta.bin",
+        "remote": "voices/sveta.bin",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 522240,
+        "sha256": "10df737d434a84a04e9de193ff5e9be8a4bbe4944706a236bb64dab317620508"
+      },
+      {
+        "path": "espeak-ng-data/ru_dict",
+        "remote": "espeak-data/ru_dict",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 108695,
+        "sha256": "fec9c58731c7670b31ec6c36045d954760308234057c449565878b7e17266433"
+      },
+      {
+        "path": "espeak-ng-data/phondata",
+        "remote": "espeak-data/phondata",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 554740,
+        "sha256": "a0b643b155cb6b12628d9e7865b57d9fca0d35844614f2594a5e009c80c80bb4"
+      },
+      {
+        "path": "espeak-ng-data/phonindex",
+        "remote": "espeak-data/phonindex",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 43316,
+        "sha256": "384e5fa6f714ba5356c58008249b78699c31c1ad044b243068d263fb806b7d73"
+      },
+      {
+        "path": "espeak-ng-data/phontab",
+        "remote": "espeak-data/phontab",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 58652,
+        "sha256": "1b40690667e1e9aa1ba5e5234773c799e7e72ea751426e5150423d53c3f24fa2"
+      },
+      {
+        "path": "espeak-ng-data/intonations",
+        "remote": "espeak-data/intonations",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 2312,
+        "sha256": "031a105bf6bb2ebcd73a2c579ccfb42469b27266db0078af65ae298fd3588b21"
+      },
+      {
+        "path": "espeak-ng-data/lang/zle/ru",
+        "remote": "espeak-data/lang/zle/ru",
+        "repo": "zaakirio/kokoro-ru",
+        "revision": "d649c57b239b18c4c384378127cbf01dba039bc1",
+        "size": 57,
+        "sha256": "9f52d00a279aaeaa45a786b4fd3a98b34e95fedbf823f8cdb9fecc1339751d3a"
+      },
+      {
+        "path": "omograph.onnx",
+        "remote": "onnx/omograph.onnx",
+        "repo": "egnch/tiny-voca-ru",
+        "revision": "406538817cc365e55b6571c12b81ca74e4cb878c",
+        "size": 10517401,
+        "sha256": "420bb1c83a5c3b5de01692fc7f73be333c6ffb181c30fe32b42294ebaa205b7d"
+      }
+    ]
+  },
+  "f5-ru": {
+    "name": "F5 Russian · клонирование голоса",
+    "license": "CC BY-NC 4.0 · только некоммерческое использование",
+    "files": [
+      {
+        "path": "F5_Preprocess.onnx",
+        "remote": "F5_Preprocess.onnx",
+        "repo": "rgeraskin/barrens-voice-f5-onnx",
+        "revision": "cfd51892f2d9d0a2fb1b6f7697d8a49132f62301",
+        "size": 40349251,
+        "sha256": "cb30f5d78aefcfabad4713aec6284525378901ac3e66b5a56a380f1fb13a9714"
+      },
+      {
+        "path": "F5_Transformer.onnx",
+        "remote": "F5_Transformer.onnx",
+        "repo": "rgeraskin/barrens-voice-f5-onnx",
+        "revision": "cfd51892f2d9d0a2fb1b6f7697d8a49132f62301",
+        "size": 660986636,
+        "sha256": "6b332c05f060f9b7ac40064aec141ee24e572bc55bc2416839b3ca827dfed526"
+      },
+      {
+        "path": "F5_Decode.onnx",
+        "remote": "F5_Decode.onnx",
+        "repo": "rgeraskin/barrens-voice-f5-onnx",
+        "revision": "cfd51892f2d9d0a2fb1b6f7697d8a49132f62301",
+        "size": 58360068,
+        "sha256": "2861e56caceac44ce45a8e278225cf52c00b2c7350d823fb9798ebab89d74eed"
+      },
+      {
+        "path": "F5_Metadata.onnx",
+        "remote": "F5_Metadata.onnx",
+        "repo": "rgeraskin/barrens-voice-f5-onnx",
+        "revision": "cfd51892f2d9d0a2fb1b6f7697d8a49132f62301",
+        "size": 465,
+        "sha256": "ad043c79e9a89b5b43eef792b8d361318410c06d000e7278d2c658fa3bed80b2"
+      },
+      {
+        "path": "vocab.txt",
+        "remote": "F5TTS_v1_Base/vocab.txt",
+        "repo": "Misha24-10/F5-TTS_RUSSIAN",
+        "revision": "ea166adeae4c80ec5ee423a671e2bdb83906cf84",
+        "size": 13800,
+        "sha256": "2a05f992e00af9b0bd3800a8d23e78d520dbd705284ed2eedb5f4bd29398fa3c"
+      }
+    ]
+  }
+}

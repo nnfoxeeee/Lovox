@@ -1,0 +1,24 @@
+[project]
+name = "lovox"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["fastapi", "uvicorn", "wsproto", "numpy", "onnxruntime", "soundfile", "psutil", "python-multipart", "cryptography", "num2words", "httpx", "imageio-ffmpeg", "tiny-voca-ru==0.2.3", "pywebview==6.2.1"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy", "pyinstaller"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests", "tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+exclude = ["vendor", ".tools"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+ignore = ["B008"]
+
+[tool.mypy]
+ignore_missing_imports = true
+exclude = ["vendor", ".tools"]
