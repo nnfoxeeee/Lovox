@@ -25,7 +25,7 @@ from . import audio_component, bundles
 from .audio import convert, ffmpeg
 from .config import BRAND, RESOURCE, VERSION, atomic_json, data_dir, home
 from .lifecycle import Runtime
-from .schemas import ModelImport, Playback, PlaybackMode, Settings, Synthesis
+from .schemas import ModelImport, Playback, PlaybackMode, Settings, SpeechRate, Synthesis
 from .storage import Storage
 
 
@@ -151,6 +151,13 @@ def create_app(token: str | None = None, storage: Storage | None = None) -> Fast
         settings.playback_mode = value.mode
         runtime.storage.put("settings", "main", settings.model_dump())
         return {"mode": value.mode}
+
+    @app.put("/api/settings/speech-rate")
+    async def set_speech_rate(value: SpeechRate):
+        settings = runtime.storage.settings()
+        settings.speech_rate = value.rate
+        runtime.storage.put("settings", "main", settings.model_dump())
+        return {"rate": value.rate}
 
     def get_job(key: str) -> dict:
         try:

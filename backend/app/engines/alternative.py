@@ -136,7 +136,12 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
             ) as full:
                 for index, text in enumerate(texts):
                     if engine == "tiny-voca-ru":
-                        waveform = runtime.synthesize(text, voice=request["voice"][-1], stress=stress).audio
+                        waveform = runtime.synthesize(
+                            text,
+                            voice=request["voice"][-1],
+                            stress=stress,
+                            speed=request.get("speech_rate", 1),
+                        ).audio
                     else:
                         if engine == "f5-ru":
                             runtime.on_progress = lambda value, index=index, key=key, count=len(texts): (

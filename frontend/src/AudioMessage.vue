@@ -20,7 +20,7 @@ watch(ready,load);watch([rate,volume],()=>s.player.preferences(rate.value,volume
 onMounted(()=>{observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting||false;if(visible)void load();});if(root.value)observer.observe(root.value);});onUnmounted(()=>observer?.disconnect());
 </script>
 <template><article ref="root" class="audio-message">
-  <div class="audio-author"><span class="mini-brand"><AudioLines :size="17"/></span><b>Lovox</b><span>{{job.voice_name||job.voice}}</span></div>
+  <div class="audio-author"><span class="mini-brand"><AudioLines :size="17"/></span><b>Lovox</b><span>{{job.voice_name||job.voice}}</span><small v-if="job.parameters?.speech_rate&&job.parameters.speech_rate!==1">Речь ×{{job.parameters.speech_rate.toLocaleString('ru-RU')}}</small></div>
   <div class="audio-bubble">
     <div v-if="ready" class="audio-main"><button class="round" :aria-label="playing?'Пауза':'Воспроизвести'" @click="play"><Pause v-if="playing" :size="18"/><Play v-else :size="18"/></button>
       <div class="wave" @click="seek" :title="error||'Звуковая волна'">

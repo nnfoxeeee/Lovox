@@ -349,6 +349,7 @@ class Runtime:
                         "output_dir": str(self.folder(next_job)),
                         "reference_text": next_job.get("reference_text", ""),
                         "language": settings.language,
+                        "speech_rate": settings.speech_rate,
                     }
                 )
         busy = bool(self.sessions or self.active or self.maintenance)

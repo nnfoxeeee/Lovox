@@ -59,5 +59,5 @@ foreach ($TaskImage in @('studio.png')) {
     Copy-Item "docs/screenshots/$TaskImage" "$OutputRoot/portable/docs/screenshots" -Force
 }
 Copy-Item 'assets/licenses' "$OutputRoot/portable/licenses" -Recurse -Force
-Compress-Archive -Path "$OutputRoot/portable/*" -DestinationPath "$OutputRoot/LocalVoice-Portable-x64.zip" -Force
+Invoke-Checked { & $TaskPython scripts/package_portable.py }
 Write-Output 'Portable build complete. Run ISCC.exe installer/LocalVoice.iss to create the installer.'

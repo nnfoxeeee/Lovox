@@ -99,7 +99,7 @@ class KokoroRussian:
             {
                 "input_ids": np.array([[0, *ids, 0]], dtype=np.int64),
                 "style": style,
-                "speed": np.ones(1, dtype=np.float32),
+                "speed": np.array([request.get("speech_rate", 1)], dtype=np.float32),
             },
         )[0].reshape(-1)
 
@@ -136,7 +136,7 @@ class F5Russian:
         ids = np.array([[self.vocab[c] for c in combined]], np.int32)
         hop = int(self.meta["hop_length"])
         frames = len(audio) // hop
-        duration = frames + int(frames * len(text) / len(ref_text)) + 15
+        duration = frames + int(frames * len(text) / len(ref_text) / request.get("speech_rate", 1)) + 15
         if duration > 4096:
             raise ValueError("Слишком длинная пара образца и текста для F5; сократите образец или фразу.")
         dtype = {"tensor(int16)": np.int16, "tensor(float16)": np.float16, "tensor(float)": np.float32}[

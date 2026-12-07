@@ -71,6 +71,29 @@ def test_playback_mode_persists_without_interrupting_generation(client, monkeypa
     monkeypatch.setattr(runtime, "stop_worker", stop_worker)
 
 
+def test_speech_rate_snapshots_and_does_not_interrupt_active_audio(client, monkeypatch):
+    runtime = client.app.state.runtime
+    old = client.post("/api/jobs", json={"text": "First", "start": False}).json()
+    original = client.get("/api/settings").json()
+    runtime.active = old["id"]
+    stop_worker = runtime.stop_worker
+    monkeypatch.setattr(runtime, "stop_worker", lambda: pytest.fail("must keep active synthesis"))
+    assert client.put("/api/settings/speech-rate", json={"rate": 1.5}).status_code == 200
+    assert client.get("/api/settings").json() == {**original, "speech_rate": 1.5}
+    assert runtime.storage.settings().speech_rate == 1.5
+    new = client.post("/api/jobs", json={"text": "Next", "start": False}).json()
+    assert new["parameters"]["speech_rate"] == 1.5
+    assert client.get(f"/api/jobs/{old['id']}").json()["parameters"]["speech_rate"] == 1
+    for rate in (0, 0.49, 2.01, "bad"):
+        assert client.put("/api/settings/speech-rate", json={"rate": rate}).status_code == 422
+    assert (
+        client.put("/api/settings/speech-rate", json={"rate": 2}, headers={"Authorization": ""}).status_code
+        == 401
+    )
+    runtime.active = None
+    monkeypatch.setattr(runtime, "stop_worker", stop_worker)
+
+
 def test_queue_order_cancel_and_reload(client):
     a = client.post("/api/jobs", json={"text": "Первый текст.", "start": False}).json()
     b = client.post("/api/jobs", json={"text": "Второй текст.", "start": False}).json()

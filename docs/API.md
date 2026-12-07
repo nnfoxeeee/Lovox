@@ -11,6 +11,7 @@ API доступно на `http://127.0.0.1:8765`; при занятом пор�
 | POST | /api/shutdown | Остановить backend и worker |
 | GET / PUT | /api/settings | Прочитать/сохранить типизированные настройки |
 | PUT | /api/settings/playback-mode | `{mode: streaming|after_generation}`, для новых генераций |
+| PUT | /api/settings/speech-rate | `{rate: 0.5..2}`, темп новых записей; активная генерация не прерывается |
 | GET | /api/model-bundles | Kokoro RU, F5 Russian, tiny-voca-ru, лицензии и состояние |
 | POST | /api/model-bundles/{id}/{download,verify,import} | Явная установка/проверка; import принимает `{path}` |
 | GET / POST | /api/jobs | Список/добавление `{text,voice,start}` |

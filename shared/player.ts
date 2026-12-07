@@ -1,6 +1,6 @@
 export interface Chunk {index:number;text:string;file:string;duration:number}
 export type PlaybackMode='streaming'|'after_generation';
-export interface Job {id:string;text:string;voice:string;state:string;chunks:Chunk[];progress:number;error:string|null;duration?:number;created:number;playback:string;parameters?:{playback_mode?:PlaybackMode}}
+export interface Job {id:string;text:string;voice:string;state:string;chunks:Chunk[];progress:number;error:string|null;duration?:number;created:number;playback:string;parameters?:{playback_mode?:PlaybackMode;speech_rate?:number}}
 export type Api = <T=any>(path:string,method?:string,body?:unknown)=>Promise<T>;
 
 /** A single audio element owns playback; network audio always uses authenticated fetch. */

@@ -10,11 +10,15 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
     await page.getByRole('option',{name,exact:true}).first().waitFor({state:'attached'});
   }
   if(await page.getByRole('option',{name:/Ava|Saki|Qwen/}).count())throw Error('Foreign voice is still offered');
+  const speed=page.getByRole('combobox',{name:'Скорость речи',exact:true});
+  await speed.selectOption('1.5');
+  await page.waitForFunction(()=>document.querySelector('.speech-rate select')?.value==='1.5');
   const deferred=page.getByRole('button',{name:'После генерации',exact:true});
   const streaming=page.getByRole('button',{name:'По мере готовности',exact:true});
   await deferred.click();
   await page.waitForFunction(()=>document.querySelector('.playback-mode button:last-child')?.getAttribute('aria-pressed')==='true');
   await page.reload();await page.waitForSelector('textarea');
+  if(await speed.inputValue()!=='1.5')throw Error('Narration speed did not survive reload');
   if(await deferred.getAttribute('aria-pressed')!=='true')throw Error('Playback mode did not survive reload');
   await streaming.click();
   await page.waitForFunction(()=>document.querySelector('.playback-mode button:first-child')?.getAttribute('aria-pressed')==='true');
@@ -47,7 +51,7 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
     return {chatCreated:true};
   });
   if(errors.length)throw Error(errors.join('\n'));
-  console.log(JSON.stringify({...result,russianCatalogOnly:true,kokoroVoicesVisible:true,playbackModePersisted:true,modelSettingsVisible:true,offlineImportUi:!!process.argv[5],pageErrors:errors}));
+  console.log(JSON.stringify({...result,speechRatePersisted:true,russianCatalogOnly:true,kokoroVoicesVisible:true,playbackModePersisted:true,modelSettingsVisible:true,offlineImportUi:!!process.argv[5],pageErrors:errors}));
   // Drop the QA transport without sending Browser.close to embedded WebView2.
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

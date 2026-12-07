@@ -30,6 +30,7 @@ parser.add_argument("--models", type=Path)
 parser.add_argument("--timeout", type=int, default=180)
 parser.add_argument("--text", default="Доброе утро! Это настоящая локальная речь.")
 parser.add_argument("--report", type=Path)
+parser.add_argument("--speech-rate", type=float, default=1)
 args = parser.parse_args()
 models = args.models.resolve() if args.models else data_dir("models")
 spec = importlib.util.spec_from_file_location("host", root / "native-host/host.py")
@@ -81,6 +82,7 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
             voice = args.voice
             settings = client.get("/api/settings").json()
             settings["clone_engine"] = "f5-ru"
+            settings["speech_rate"] = args.speech_rate
             assert client.put("/api/settings", json=settings).status_code == 200
             if args.reference:
                 with args.reference.open("rb") as reference:
@@ -117,6 +119,7 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
             metrics = client.get("/api/diagnostics").json()["metrics"]
             report = {
                 "model": row.get("model"),
+                "speech_rate": row["parameters"]["speech_rate"],
                 "voice": voice,
                 "duration": row["duration"],
                 "peak_sampled_rss_bytes": peak_rss,

@@ -26,6 +26,7 @@ class Strict(BaseModel):
 class Settings(Strict):
     autoplay: bool = True
     playback_mode: Literal["streaming", "after_generation"] = "streaming"
+    speech_rate: float = Field(default=1, ge=0.5, le=2)
     enter_sends: bool = True
     playback_rate: float = Field(default=1, ge=0.5, le=2)
     volume: float = Field(default=1, ge=0, le=1)
@@ -81,3 +82,7 @@ class Playback(Strict):
 
 class PlaybackMode(Strict):
     mode: Literal["streaming", "after_generation"]
+
+
+class SpeechRate(Strict):
+    rate: float = Field(ge=0.5, le=2)

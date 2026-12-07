@@ -23,6 +23,7 @@ parser.add_argument("--reference-text", default="")
 parser.add_argument("--voice", default="kokoro-ru-masha")
 parser.add_argument("--text", default="Доброе утро! Это проверка локального синтеза русской речи.")
 parser.add_argument("--report", type=Path)
+parser.add_argument("--speech-rate", type=float, default=1)
 args = parser.parse_args()
 bundles.validate(args.engine)
 started = time.perf_counter()
@@ -37,9 +38,14 @@ elif args.engine == "f5-ru":
 else:
     runtime, stress = tiny_runtime(folder, 2)
 loaded = time.perf_counter()
-request = {"voice": args.voice, "reference": str(args.reference), "reference_text": args.reference_text}
+request = {
+    "voice": args.voice,
+    "reference": str(args.reference),
+    "reference_text": args.reference_text,
+    "speech_rate": args.speech_rate,
+}
 wave = (
-    runtime.synthesize(args.text, voice=args.voice[-1], stress=stress).audio
+    runtime.synthesize(args.text, voice=args.voice[-1], stress=stress, speed=args.speech_rate).audio
     if args.engine == "tiny-voca-ru"
     else runtime.synthesize(args.text, request)
 )
