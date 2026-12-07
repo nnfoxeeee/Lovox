@@ -65,7 +65,13 @@ def main():
                         == 200
                     )
                     job = client.post(
-                        "/api/jobs", json={"text": "Проверяем русскую речь.", "voice": "tiny-ru-F"}
+                        "/api/jobs",
+                        json={
+                            "text": "Проверяем русскую речь "
+                            + "_" * 1000
+                            + "\n \n---\n...\nПоследняя фраза.",
+                            "voice": "tiny-ru-F",
+                        },
                     ).json()
                     deadline = time.monotonic() + 60
                     while time.monotonic() < deadline:
@@ -75,6 +81,7 @@ def main():
                             break
                         time.sleep(0.2)
                     assert job["state"] == "ready", job
+                    assert [chunk["index"] for chunk in job["chunks"]] == [0, 1]
                     assert job["parameters"]["playback_mode"] == "after_generation"
                     audio = client.get(f"/api/audio/{job['id']}/full.wav").content
                     assert audio[:4] == b"RIFF" and len(audio) > 10000
@@ -93,6 +100,7 @@ def main():
                     no_moss_installed=True,
                     real_cpu_generation=True,
                     deferred_mode_full_wav=True,
+                    blank_paragraphs_and_separators=True,
                     audio_seconds=job["duration"],
                     all_processes_exited=True,
                 )

@@ -83,6 +83,24 @@ def test_chunking_preserves_all_words_and_bounds_context():
         pieces("а" * 181, 180)
 
 
+def test_blank_paragraphs_and_separator_lines_do_not_abort_a_reading():
+    text = "Первое предложение.\n \n\t\n---\n...\n\u00a0\nВторое предложение.\n \nКонец."
+    assert pieces(text, 400) == ["Первое предложение.", "Второе предложение.", "Конец."]
+    assert pieces(" \n---\n...\n" + "_" * 2000, 400) == []
+    assert pieces("Первое " + "_" * 2000, 400) == ["Первое"]
+    assert all(any(c.isalnum() for c in part) for part in pieces("--- " * 200 + "Конец.", 40))
+    # Unsupported letters are not silently discarded as if they were separators.
+    assert pieces("Русский текст.\nOpenAI\n123", 400) == ["Русский текст.", "OpenAI", "123"]
+
+
+def test_symbol_only_text_is_rejected_before_a_worker_is_started(client):
+    result = client.post("/api/jobs", json={"text": "---\n ...\n ", "voice": "tiny-ru-F"})
+    assert result.status_code == 400
+    assert "нет слов" in result.json()["detail"]
+    assert not client.app.state.runtime.jobs
+    assert client.app.state.runtime.process is None
+
+
 def test_offline_import_verifies_source_before_replacing_installed_model(client, tmp_path, monkeypatch):
     import hashlib
 

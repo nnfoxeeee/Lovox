@@ -112,6 +112,7 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
                     break
                 time.sleep(0.5)
             assert row["state"] == "ready", row
+            assert [chunk["index"] for chunk in row["chunks"]] == list(range(len(row["chunks"])))
             audio = client.get(f"/api/audio/{row['id']}/full.wav")
             assert audio.content[:4] == b"RIFF" and len(audio.content) > 10000
             mp3 = client.get(f"/api/export/{row['id']}/mp3")
@@ -120,6 +121,7 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
             report = {
                 "model": row.get("model"),
                 "speech_rate": row["parameters"]["speech_rate"],
+                "chunks": len(row["chunks"]),
                 "voice": voice,
                 "duration": row["duration"],
                 "peak_sampled_rss_bytes": peak_rss,

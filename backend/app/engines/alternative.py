@@ -20,20 +20,27 @@ from .. import bundles
 from ..audio import ffmpeg
 from ..config import data_dir
 from ..hashing import digest
+from ..text import has_words
 
 
 def pieces(text: str, limit: int) -> list[str]:
     result: list[str] = []
     for sentence in re.split(r"(?<=[.!?…])\s+|\n+", text.strip()):
+        sentence = sentence.strip()
+        if not has_words(sentence):
+            continue
         while len(sentence) > limit:
             at = sentence.rfind(" ", 0, limit + 1)
             if at <= 0:
+                if not has_words(sentence):
+                    sentence = ""
+                    break
                 raise ValueError("Слишком длинное слово для синтеза")
             result.append(sentence[:at])
             sentence = sentence[at:].lstrip()
         if sentence:
             result.append(sentence)
-    return result
+    return [part for part in result if has_words(part)]
 
 
 def tiny_runtime(folder: Path, threads: int):
@@ -126,6 +133,8 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
             texts = pieces(
                 request["text"], 400 if engine == "tiny-voca-ru" else 120 if engine == "f5-ru" else 200
             )
+            if not texts:
+                raise ValueError("В тексте нет слов для озвучивания")
             folder = Path(request["output_dir"])
             folder.mkdir(parents=True, exist_ok=True)
             rate = runtime.sample_rate
@@ -181,4 +190,10 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
             import traceback
 
             traceback.print_exc(file=sys.stderr)
-            outbox.put({"id": key, "type": "error", "error": str(exc)})
+            message = str(exc)
+            if engine == "tiny-voca-ru":
+                from tiny_voca_ru.frontend import NothingToPronounce
+
+                if isinstance(exc, NothingToPronounce):
+                    message = "Этот фрагмент не поддерживается русской моделью tiny-voca. Выберите другой голос или измените текст."
+            outbox.put({"id": key, "type": "error", "error": message})

@@ -6,6 +6,10 @@ from num2words import num2words
 from .schemas import Settings
 
 
+def has_words(text: str) -> bool:
+    return any(character.isalnum() for character in text)
+
+
 def normalize(text: str, settings: Settings) -> str:
     text = unicodedata.normalize("NFKC", text)
     if settings.skip_code:

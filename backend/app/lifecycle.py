@@ -17,7 +17,7 @@ from .chats import Chats, generation_dir, identifier
 from .config import data_dir
 from .schemas import Settings, State, Synthesis
 from .storage import Storage
-from .text import normalize
+from .text import has_words, normalize
 
 
 class Runtime:
@@ -83,8 +83,8 @@ class Runtime:
             raise ValueError("Очередь заполнена")
         settings = self.storage.settings()
         text = normalize(request.text, settings)
-        if not text:
-            raise ValueError("После обработки текст пуст")
+        if not has_words(text):
+            raise ValueError("В тексте нет слов для озвучивания")
         reference = self.storage.get("voices", request.voice)
         if not reference and request.voice not in bundles.BUILTINS:
             raise ValueError("Этот голос удалён из каталога. Выберите русский голос или свой профиль.")
