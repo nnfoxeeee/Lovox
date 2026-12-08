@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -26,6 +27,7 @@ def restart_application(root: Path) -> None:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        cwd=root,
     )
 
 
@@ -47,6 +49,21 @@ def main():
     if not BRAND.get("update_public_key"):
         raise SystemExit("В этой сборке не задан доверенный публичный ключ обновлений")
     root = args.root.resolve()
+    for key in ("archive", "manifest", "signature", "launch_result", "log_file"):
+        value = getattr(args, key)
+        if value is not None:
+            setattr(args, key, value.resolve())
+    arguments = ["--root", str(root)]
+    for key in ("archive", "manifest", "signature", "launch_result", "log_file"):
+        value = getattr(args, key)
+        if value is not None:
+            arguments.extend(["--" + key.replace("_", "-"), str(value)])
+    if args.wait_pids:
+        arguments.extend(["--wait-pids", args.wait_pids])
+    for key in ("recover", "restart", "elevated"):
+        if getattr(args, key):
+            arguments.append("--" + key)
+    sys.argv[1:] = arguments
     executable_dir = Path(sys.executable).resolve().parent
     if getattr(sys, "frozen", False) and executable_dir in {
         root / "updater",
@@ -59,13 +76,21 @@ def main():
         with (data_dir("logs") / "updater.log").open("ab") as log:
             subprocess.Popen(
                 [str(runtime / "LocalVoice.Updater.exe"), *sys.argv[1:]],
+                cwd=runtime,
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=log,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         return
+    if getattr(sys, "frozen", False):
+        # Windows keeps the current directory open. The supervisor must not lock app/
+        # while the elevated child tries to rename it, even when an older backend
+        # launched us without an explicit cwd.
+        os.chdir(executable_dir)
     if getattr(sys, "frozen", False) and sys.platform == "win32" and not args.elevated:
+        consented = False
+        started = time.time()
         child_args = sys.argv[1:].copy()
         if "--restart" in child_args:
             child_args.remove("--restart")
@@ -74,18 +99,37 @@ def main():
             del child_args[index : index + 2]
 
         def accepted() -> None:
+            nonlocal consented
+            consented = True
             if args.launch_result:
                 atomic_json(args.launch_result, {"state": "accepted"})
 
         try:
             elevate_and_wait(
                 Path(sys.executable),
-                [*child_args, "--elevated", "--log-file", str(data_dir("logs") / "updater.log")],
+                [*child_args, "--elevated", "--log-file", str(data_dir("logs") / "updater-install.log")],
                 accepted,
             )
         except Exception as exc:
             if args.launch_result and not args.launch_result.exists():
                 atomic_json(args.launch_result, {"state": "error", "error": str(exc)})
+            result_path = root / "updates/result.json"
+            detail = None
+            if result_path.is_file():
+                result = json.loads(result_path.read_text(encoding="utf-8"))
+                if result.get("state") == "error" and result.get("time", 0) >= started:
+                    detail = result.get("error")
+            journal_path = root / "updates/transaction.json"
+            journal = json.loads(journal_path.read_text(encoding="utf-8")) if journal_path.is_file() else {}
+            if (
+                consented
+                and args.restart
+                and (root / "app/Lovox.exe").is_file()
+                and journal.get("phase") in {None, "rolled_back"}
+            ):
+                restart_application(root)
+            if detail:
+                raise RuntimeError(detail.removeprefix("Обновление не установлено: ")) from exc
             raise
         if args.restart:
             restart_application(root)  # Runs in the original, unelevated supervisor.

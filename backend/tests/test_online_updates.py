@@ -4,6 +4,7 @@ import io
 import json
 import time
 import zipfile
+from pathlib import Path
 from types import SimpleNamespace
 
 import httpx
@@ -102,9 +103,8 @@ def test_online_download_checks_signature_and_archive(tmp_path, monkeypatch, cor
             def launch(arguments, **kwargs):
                 # The receipt arrives only after the Windows consent decision.
                 assert str(installed / "updater") not in arguments[0]
+                assert kwargs["cwd"] == Path(arguments[0]).parent
                 receipt = arguments[arguments.index("--launch-result") + 1]
-                from pathlib import Path
-
                 Path(receipt).write_text(json.dumps(decision), encoding="utf-8")
                 return SimpleNamespace(poll=lambda: None)
 

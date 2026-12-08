@@ -141,6 +141,7 @@ def recover_before_launch() -> bool:
                 str(os.getpid()),
                 "--restart",
             ],
+            cwd=ROOT.parent,
             stdin=subprocess.DEVNULL,
             stdout=log,
             stderr=log,

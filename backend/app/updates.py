@@ -207,6 +207,7 @@ def router(runtime: Runtime) -> APIRouter:
         with (data_dir("logs") / "updater.log").open("ab") as log:
             process = subprocess.Popen(
                 args,
+                cwd=stage,
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=log,

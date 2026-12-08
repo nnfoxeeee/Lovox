@@ -1,6 +1,6 @@
 [project]
 name = "lovox"
-version = "0.1.4"
+version = "0.1.5"
 requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi", "uvicorn", "wsproto", "numpy", "onnxruntime", "soundfile", "psutil", "python-multipart", "cryptography", "num2words", "httpx", "imageio-ffmpeg", "tiny-voca-ru==0.2.3", "pywebview==6.2.1"]
 

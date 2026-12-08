@@ -185,6 +185,7 @@ def install(root: Path, stage: Path, manifest: dict, health_check=None) -> None:
             executable = root / "app" / "LocalVoice.Backend.exe"
             subprocess.run(
                 [str(executable), "--self-test"],
+                cwd=root,
                 check=True,
                 timeout=30,
                 capture_output=True,

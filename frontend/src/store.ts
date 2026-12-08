@@ -65,6 +65,7 @@ export const useStudio=defineStore('studio',()=>{
       settings.value=await api('/api/settings');
       await refresh();voice.value=voices.value.some(v=>v.id===settings.value.default_voice)?settings.value.default_voice:(voices.value[0]?.id||'');
       void checkUpdates().catch(()=>{});
+      void loadUpdateProgress().then(()=>{if(updateProgress.value.state==='error')updateError.value=updateProgress.value.error;}).catch(()=>{});
       if(handoff){const transfer=await api('/api/handoff/'+handoff);text.value=transfer.text||'';destination.value={...destination.value,...transfer};}
       const {ticket}=await api('/api/v1/sessions/ticket','POST');
       socket=new WebSocket(location.origin.replace('http','ws')+'/api/v1/sessions/ws?ticket='+encodeURIComponent(ticket));

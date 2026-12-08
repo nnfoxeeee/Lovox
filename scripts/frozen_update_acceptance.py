@@ -124,6 +124,7 @@ with tempfile.TemporaryDirectory(prefix="lovox-update-acceptance-", ignore_clean
                         str(receipt),
                     ],
                     env=env,
+                    cwd=root / "app",
                     stdout=log,
                     stderr=log,
                 )
@@ -172,6 +173,7 @@ with tempfile.TemporaryDirectory(prefix="lovox-update-acceptance-", ignore_clean
                         "chat_and_model_data_preserved": True,
                         "uac_accepted_before_old_app_shutdown": True,
                         "restarted_without_elevation": True,
+                        "updater_started_with_old_app_as_cwd": True,
                     }
                 )
             )
