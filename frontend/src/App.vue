@@ -4,6 +4,7 @@ import {AudioLines,Plus,Search,MessageCircle,MoreHorizontal,Mic,Settings,PanelLe
 import {useStudio} from './store';
 import AudioMessage from './AudioMessage.vue';
 import ToolsPanel from './ToolsPanel.vue';
+import UpdateDialog from './UpdateDialog.vue';
 import type {Job,PlaybackMode} from '../../shared/player';
 interface Chat{id:string;title:string;created:number;updated:number;pinned:boolean}
 const navigator=globalThis.navigator;
@@ -61,5 +62,6 @@ onUnmounted(()=>{clearInterval(poll);clearTimeout(debounce);});
   </main>
   <div v-if="section" class="modal-backdrop" @click.self="section=''"><section class="tools-dialog"><button class="icon modal-close" aria-label="Закрыть" @click="section=''"><X :size="20"/></button><ToolsPanel :section="section" @close="section=''" @speak="section='';void send()"/><div v-if="section==='Настройки'" class="storage-actions"><button class="secondary" @click="run(async()=>{await s.api('/api/v1/storage/clear-cache','POST');})">Очистить кэш</button><button class="secondary danger" @click="clearHistory">Удалить всю историю</button></div></section></div>
   <div v-if="dialog" class="modal-backdrop" @click.self="dialog=null"><section class="confirm-dialog" role="alertdialog" aria-modal="true"><h2>{{dialog.title}}</h2><p>{{dialog.text}}</p><div class="actions"><button class="secondary" @click="dialog=null">Отмена</button><button class="primary" @click="confirm">Удалить</button></div></section></div>
+  <UpdateDialog/>
 </div></template>
 <style src="./chat.css"></style>
