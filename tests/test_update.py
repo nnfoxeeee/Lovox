@@ -83,10 +83,19 @@ def test_real_signed_two_version_update_and_data_preservation(tmp_path):
 
 
 def test_failed_health_check_rolls_back(tmp_path):
-    archive, manifest, *_ = package(tmp_path)
+    archive, manifest, *_ = package(
+        tmp_path,
+        {
+            "app/VERSION": b"0.2.0",
+            "extension/manifest.json": b'{"version":"0.2.0"}',
+            "updater/VERSION": b"0.2.0",
+        },
+    )
     root = tmp_path / "installed"
     (root / "app").mkdir(parents=True)
     (root / "app/VERSION").write_text("0.1.0")
+    (root / "updater").mkdir()
+    (root / "updater/VERSION").write_text("0.1.0", encoding="utf-8")
     stage = tmp_path / "stage"
     unpack_verified(archive, manifest, stage)
 
@@ -96,6 +105,8 @@ def test_failed_health_check_rolls_back(tmp_path):
     with pytest.raises(RuntimeError):
         install(root, stage, manifest, health_check=fail)
     assert (root / "app/VERSION").read_text() == "0.1.0"
+    assert (root / "updater/VERSION").read_text(encoding="utf-8") == "0.1.0"
+    assert not (root / "extension").exists()
     assert not recover(root)
 
 

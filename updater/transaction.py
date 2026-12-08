@@ -17,7 +17,7 @@ from backend.app.config import atomic_json
 
 MAX_ARCHIVE = 2 * 1024**3
 MAX_EXPANDED = 4 * 1024**3
-COMPONENTS = {"app", "extension"}
+COMPONENTS = {"app", "extension", "updater"}
 
 
 def retry_filesystem(operation):
@@ -173,6 +173,12 @@ def install(root: Path, stage: Path, manifest: dict, health_check=None) -> None:
             shutil.copyfile(registration, root / "app" / "native-host.json")
         state["phase"] = "health_check"
         atomic_json(journal, state)
+        installed_version = root / "app/_internal/VERSION"
+        if (
+            installed_version.is_file()
+            and installed_version.read_text(encoding="utf-8").strip() != manifest["version"]
+        ):
+            raise ValueError("Установленная версия не совпадает с подписанным обновлением")
         if health_check:
             health_check()
         else:

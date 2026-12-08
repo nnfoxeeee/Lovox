@@ -29,7 +29,7 @@ source = distribution / "portable"
 archive = distribution / "LocalVoice-Update-x64.zip"
 files = {}
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as package:
-    for component in ["app", "extension"]:
+    for component in ["app", "extension", "updater"]:
         for path in sorted((source / component).rglob("*")):
             if path.is_file() and path.name != "native-host.json":
                 name = path.relative_to(source).as_posix()
@@ -41,7 +41,7 @@ with archive.open("rb") as stream:
 manifest = {
     "version": VERSION,
     "architecture": "x64",
-    "min_updater": "0.1.0",
+    "min_updater": "0.1.3",
     "archive_sha256": checksum,
     "archive_size": archive.stat().st_size,
     "files": files,

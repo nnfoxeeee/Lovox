@@ -5,8 +5,11 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import json
+import shutil
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 import httpx
@@ -155,6 +158,11 @@ def router(runtime: Runtime) -> APIRouter:
 
     @api.get("/status")
     async def status():
+        result = ROOT.parent / "updates/result.json"
+        if progress["state"] == "idle" and result.is_file():
+            previous = json.loads(result.read_text(encoding="utf-8"))
+            if previous.get("state") == "error":
+                return previous
         return progress
 
     @api.post("/apply")
@@ -168,7 +176,11 @@ def router(runtime: Runtime) -> APIRouter:
         executable = ROOT.parent / "updater" / "LocalVoice.Updater.exe"
         if not executable.is_file():
             raise ValueError("Модуль обновления отсутствует")
+        stage = data_dir("updates") / ("updater-runtime-" + uuid.uuid4().hex)
+        await asyncio.to_thread(shutil.copytree, executable.parent, stage)
+        executable = stage / executable.name
         folder: Path = prepared["folder"]
+        receipt = data_dir("updates") / ("launch-" + uuid.uuid4().hex + ".json")
         pids = []
         for process in psutil.process_iter(["pid", "exe"]):
             try:
@@ -189,16 +201,31 @@ def router(runtime: Runtime) -> APIRouter:
             "--wait-pids",
             ",".join(pids),
             "--restart",
+            "--launch-result",
+            str(receipt),
         ]
         with (data_dir("logs") / "updater.log").open("ab") as log:
-            subprocess.Popen(
+            process = subprocess.Popen(
                 args,
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=log,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
-        runtime.stopping = True
+        runtime.maintenance = True
+        try:
+            # Keep the application alive until Windows confirms the user's UAC decision.
+            while not receipt.is_file():
+                if process.poll() is not None:
+                    raise HTTPException(409, "Не удалось запустить обновление. См. журнал обновления.")
+                await asyncio.sleep(0.1)
+            launch = json.loads(receipt.read_text(encoding="utf-8"))
+            if launch["state"] != "accepted":
+                raise HTTPException(409, launch["error"])
+            runtime.stopping = True
+        finally:
+            runtime.maintenance = False
+            receipt.unlink(missing_ok=True)
         return {"ok": True, "version": prepared["version"]}
 
     return api

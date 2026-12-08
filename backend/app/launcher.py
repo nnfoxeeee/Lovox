@@ -127,7 +127,9 @@ def recover_before_launch() -> bool:
         return False
     executable = ROOT.parent / "updater" / "LocalVoice.Updater.exe"
     if not executable.is_file():
-        raise ValueError("Обновление прервано. Восстановите программные файлы установщиком Lovox.")
+        executable = ROOT.parent / "backups/previous/updater/LocalVoice.Updater.exe"
+        if not executable.is_file():
+            raise ValueError("Обновление прервано. Восстановите программные файлы установщиком Lovox.")
     with (data_dir("logs") / "updater.log").open("ab") as log:
         subprocess.Popen(
             [

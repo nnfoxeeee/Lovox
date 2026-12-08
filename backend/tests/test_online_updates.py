@@ -4,6 +4,7 @@ import io
 import json
 import time
 import zipfile
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -89,3 +90,29 @@ def test_online_download_checks_signature_and_archive(tmp_path, monkeypatch, cor
         assert app.state.runtime.process is None
         assert all(not request.content for request in requests)
         assert client.post("/api/v1/updates/apply").status_code == 409
+        if not corrupt:
+            installed = tmp_path / "installation"
+            (installed / "app").mkdir(parents=True)
+            (installed / "updater").mkdir()
+            (installed / "updater/LocalVoice.Updater.exe").write_bytes(b"test helper")
+            monkeypatch.setattr(updates, "ROOT", installed / "app")
+            monkeypatch.setattr(updates, "sys", SimpleNamespace(frozen=True))
+            decision = {"state": "error", "error": "UAC cancelled"}
+
+            def launch(arguments, **kwargs):
+                # The receipt arrives only after the Windows consent decision.
+                assert str(installed / "updater") not in arguments[0]
+                receipt = arguments[arguments.index("--launch-result") + 1]
+                from pathlib import Path
+
+                Path(receipt).write_text(json.dumps(decision), encoding="utf-8")
+                return SimpleNamespace(poll=lambda: None)
+
+            monkeypatch.setattr(updates.subprocess, "Popen", launch)
+            declined = client.post("/api/v1/updates/apply")
+            assert declined.status_code == 409 and declined.json()["detail"] == "UAC cancelled"
+            assert not app.state.runtime.stopping and not app.state.runtime.maintenance
+            assert client.get("/api/v1/updates/status").json()["state"] == "ready"
+            decision = {"state": "accepted"}
+            assert client.post("/api/v1/updates/apply").status_code == 200
+            assert app.state.runtime.stopping and not app.state.runtime.maintenance

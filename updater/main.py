@@ -3,17 +3,30 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
+import uuid
 from pathlib import Path
 
-import psutil
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from backend.app.config import BRAND, VERSION
+from backend.app.config import BRAND, VERSION, atomic_json, data_dir
 from backend.app.processes import file_lock
+from updater.process_wait import wait_for_application
 from updater.transaction import install, recover, unpack_verified, verify_manifest
+from updater.windows_uac import elevate_and_wait
+
+
+def restart_application(root: Path) -> None:
+    subprocess.Popen(
+        [str(root / "app" / "Lovox.exe")],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
 
 
 def main():
@@ -25,26 +38,64 @@ def main():
     parser.add_argument("--recover", action="store_true")
     parser.add_argument("--wait-pids", default="")
     parser.add_argument("--restart", action="store_true")
+    parser.add_argument("--elevated", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--launch-result", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--log-file", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.elevated and args.log_file:
+        sys.stdout = sys.stderr = args.log_file.open("a", encoding="utf-8", buffering=1)
     if not BRAND.get("update_public_key"):
         raise SystemExit("В этой сборке не задан доверенный публичный ключ обновлений")
     root = args.root.resolve()
+    executable_dir = Path(sys.executable).resolve().parent
+    if getattr(sys, "frozen", False) and executable_dir in {
+        root / "updater",
+        root / "backups/previous/updater",
+    }:
+        # A separate copy can replace the installed updater as part of the signed transaction.
+        runtime = data_dir("updates") / ("updater-runtime-" + uuid.uuid4().hex)
+        runtime.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(executable_dir, runtime)
+        with (data_dir("logs") / "updater.log").open("ab") as log:
+            subprocess.Popen(
+                [str(runtime / "LocalVoice.Updater.exe"), *sys.argv[1:]],
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=log,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        return
+    if getattr(sys, "frozen", False) and sys.platform == "win32" and not args.elevated:
+        child_args = sys.argv[1:].copy()
+        if "--restart" in child_args:
+            child_args.remove("--restart")
+        if "--launch-result" in child_args:
+            index = child_args.index("--launch-result")
+            del child_args[index : index + 2]
+
+        def accepted() -> None:
+            if args.launch_result:
+                atomic_json(args.launch_result, {"state": "accepted"})
+
+        try:
+            elevate_and_wait(
+                Path(sys.executable),
+                [*child_args, "--elevated", "--log-file", str(data_dir("logs") / "updater.log")],
+                accepted,
+            )
+        except Exception as exc:
+            if args.launch_result and not args.launch_result.exists():
+                atomic_json(args.launch_result, {"state": "error", "error": str(exc)})
+            raise
+        if args.restart:
+            restart_application(root)  # Runs in the original, unelevated supervisor.
+        return
     installed_version = root / "app" / "_internal" / "VERSION"
     current = (
         installed_version.read_text(encoding="utf-8").strip() if installed_version.is_file() else VERSION
     )
     if args.wait_pids:
-        processes = []
-        for key in args.wait_pids.split(","):
-            try:
-                process = psutil.Process(int(key))
-                if Path(process.exe()).resolve().is_relative_to(root / "app"):
-                    processes.append(process)
-            except psutil.NoSuchProcess:
-                continue
-        _, alive = psutil.wait_procs(processes, timeout=25)
-        if alive:
-            raise SystemExit("Закройте Lovox и активное расширение, затем повторите обновление")
+        wait_for_application(root, [int(key) for key in args.wait_pids.split(",")])
     with file_lock(root / "updates.lock", blocking=False):
         if args.recover:
             recover(root)
@@ -64,16 +115,31 @@ def main():
                 unpack_verified(args.archive, manifest, stage)
                 print(json.dumps({"phase": "installation"}), flush=True)
                 install(root, stage, manifest)
+                atomic_json(
+                    root / "updates/result.json",
+                    {"state": "complete", "version": manifest["version"], "time": time.time()},
+                )
                 print(json.dumps({"phase": "complete", "version": manifest["version"]}), flush=True)
     if args.restart:
-        subprocess.Popen(
-            [str(root / "app" / "Lovox.exe")],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
+        restart_application(root)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        if "--root" in sys.argv:
+            root = Path(sys.argv[sys.argv.index("--root") + 1]).resolve()
+            try:
+                (root / "updates").mkdir(parents=True, exist_ok=True)
+                atomic_json(
+                    root / "updates/result.json",
+                    {
+                        "state": "error",
+                        "error": "Обновление не установлено: " + str(exc),
+                        "time": time.time(),
+                    },
+                )
+            except OSError:
+                pass  # Keep the original error in stderr if the installation is not writable.
+        raise
