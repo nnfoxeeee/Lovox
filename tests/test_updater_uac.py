@@ -17,6 +17,7 @@ def prepare(monkeypatch, tmp_path):
     monkeypatch.setattr(updater.sys, "platform", "win32")
     monkeypatch.setattr(updater.sys, "executable", str(tmp_path / "staged/updater.exe"))
     monkeypatch.setitem(updater.BRAND, "update_public_key", "test-key")
+    monkeypatch.setattr(updater, "requires_elevation", lambda root: True)
     monkeypatch.setattr(
         updater.sys,
         "argv",
@@ -108,3 +109,21 @@ def test_install_failure_keeps_detail_and_restarts_only_intact_application(monke
     with pytest.raises(RuntimeError, match="locked directory"):
         updater.main()
     assert calls == ([tmp_path] if phase in {None, "rolled_back"} else [])
+
+
+def test_writable_user_installation_does_not_request_uac(monkeypatch, tmp_path):
+    receipt = prepare(monkeypatch, tmp_path)
+    monkeypatch.setattr(updater, "requires_elevation", lambda root: False)
+    updater.sys.argv.append("--recover")
+    calls = []
+    monkeypatch.setattr(updater, "elevate_and_wait", lambda *args: pytest.fail("must not request UAC"))
+    monkeypatch.setattr(updater, "recover", lambda root: calls.append("user transaction"))
+    monkeypatch.setattr(updater, "restart_application", lambda root: calls.append("normal restart"))
+    updater.main()
+    assert calls == ["user transaction", "normal restart"]
+    assert json.loads(receipt.read_text(encoding="utf-8")) == {"state": "accepted", "elevated": False}
+
+
+def test_writable_probe_does_not_leave_files(tmp_path):
+    assert not updater.requires_elevation(tmp_path)
+    assert list(tmp_path.iterdir()) == []

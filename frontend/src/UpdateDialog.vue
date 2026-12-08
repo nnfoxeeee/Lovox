@@ -48,7 +48,7 @@ watch(()=>s.updatePrompt,async visible=>{
           <progress v-if="s.updateProgress.total" :value="s.updateProgress.bytes||0" :max="s.updateProgress.total"/>
           <p v-if="s.updateProgress.total" class="muted">{{((s.updateProgress.bytes||0)/1048576).toFixed(1)}} / {{(s.updateProgress.total/1048576).toFixed(1)}} МБ</p>
         </template>
-        <p v-else>Подтвердите обновление в окне Windows.</p>
+        <p v-else>Устанавливаем обновление…</p>
       </div>
       <p v-if="s.updateError" class="error-text" role="alert">{{s.updateError}}</p>
       <div class="actions">

@@ -31,6 +31,24 @@ def restart_application(root: Path) -> None:
     )
 
 
+def requires_elevation(root: Path) -> bool:
+    probe = root / (".update-access-" + uuid.uuid4().hex)
+    try:
+        with probe.open("xb"):
+            pass
+        probe.unlink()
+        return False
+    except PermissionError:
+        return True
+
+
+def restart_intact_application(root: Path, requested: bool) -> None:
+    journal_path = root / "updates/transaction.json"
+    journal = json.loads(journal_path.read_text(encoding="utf-8")) if journal_path.is_file() else {}
+    if requested and (root / "app/Lovox.exe").is_file() and journal.get("phase") in {None, "rolled_back"}:
+        restart_application(root)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Установка локального подписанного пакета LocalVoice")
     parser.add_argument("--root", type=Path, required=True)
@@ -88,7 +106,12 @@ def main():
         # while the elevated child tries to rename it, even when an older backend
         # launched us without an explicit cwd.
         os.chdir(executable_dir)
-    if getattr(sys, "frozen", False) and sys.platform == "win32" and not args.elevated:
+    if (
+        getattr(sys, "frozen", False)
+        and sys.platform == "win32"
+        and not args.elevated
+        and requires_elevation(root)
+    ):
         consented = False
         started = time.time()
         child_args = sys.argv[1:].copy()
@@ -119,21 +142,25 @@ def main():
                 result = json.loads(result_path.read_text(encoding="utf-8"))
                 if result.get("state") == "error" and result.get("time", 0) >= started:
                     detail = result.get("error")
-            journal_path = root / "updates/transaction.json"
-            journal = json.loads(journal_path.read_text(encoding="utf-8")) if journal_path.is_file() else {}
-            if (
-                consented
-                and args.restart
-                and (root / "app/Lovox.exe").is_file()
-                and journal.get("phase") in {None, "rolled_back"}
-            ):
-                restart_application(root)
+            restart_intact_application(root, consented and args.restart)
             if detail:
                 raise RuntimeError(detail.removeprefix("Обновление не установлено: ")) from exc
             raise
         if args.restart:
             restart_application(root)  # Runs in the original, unelevated supervisor.
         return
+    if args.launch_result:
+        atomic_json(args.launch_result, {"state": "accepted", "elevated": args.elevated})
+    try:
+        apply_package(root, args)
+    except Exception:
+        restart_intact_application(root, args.restart)
+        raise
+    if args.restart:
+        restart_application(root)
+
+
+def apply_package(root: Path, args: argparse.Namespace) -> None:
     installed_version = root / "app" / "_internal" / "VERSION"
     current = (
         installed_version.read_text(encoding="utf-8").strip() if installed_version.is_file() else VERSION
@@ -145,7 +172,7 @@ def main():
             recover(root)
         else:
             if not all([args.archive, args.manifest, args.signature]):
-                parser.error("Нужны --archive, --manifest и --signature")
+                raise ValueError("Нужны --archive, --manifest и --signature")
             manifest = verify_manifest(
                 args.manifest.read_bytes(),
                 base64.b64decode(args.signature.read_bytes()),
@@ -164,8 +191,6 @@ def main():
                     {"state": "complete", "version": manifest["version"], "time": time.time()},
                 )
                 print(json.dumps({"phase": "complete", "version": manifest["version"]}), flush=True)
-    if args.restart:
-        restart_application(root)
 
 
 if __name__ == "__main__":

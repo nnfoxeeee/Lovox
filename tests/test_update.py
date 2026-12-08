@@ -8,6 +8,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from updater import transaction
 from updater.transaction import install, recover, safe_name, unpack_verified, verify_manifest
 
 
@@ -117,3 +118,40 @@ def test_reject_corruption_and_zip_slip(tmp_path):
     archive.write_bytes(b"corrupt")
     with pytest.raises(ValueError):
         unpack_verified(archive, manifest, tmp_path / "stage2")
+
+
+def test_program_permissions_restored_before_health_check(tmp_path, monkeypatch):
+    archive, manifest, *_ = package(tmp_path)
+    root = tmp_path / "installed"
+    root.mkdir()
+    stage = tmp_path / "stage"
+    unpack_verified(archive, manifest, stage)
+    events = []
+
+    def permissions(installation, components):
+        assert installation == root
+        assert set(components) == {"app", "extension"}
+        assert (root / "app/VERSION").read_text(encoding="utf-8") == "0.2.0"
+        events.append("permissions")
+
+    monkeypatch.setattr(transaction, "inherit_installation_permissions", permissions)
+    install(root, stage, manifest, health_check=lambda: events.append("health"))
+    assert events == ["permissions", "health"]
+
+
+def test_failed_permission_restore_rolls_back(tmp_path, monkeypatch):
+    archive, manifest, *_ = package(tmp_path)
+    root = tmp_path / "installed"
+    (root / "app").mkdir(parents=True)
+    (root / "app/VERSION").write_text("0.1.0", encoding="utf-8")
+    stage = tmp_path / "stage"
+    unpack_verified(archive, manifest, stage)
+
+    def fail(*args):
+        raise PermissionError("ACL reset failed")
+
+    monkeypatch.setattr(transaction, "inherit_installation_permissions", fail)
+    with pytest.raises(PermissionError, match="ACL reset failed"):
+        install(root, stage, manifest, health_check=lambda: pytest.fail("must roll back before health"))
+    assert (root / "app/VERSION").read_text(encoding="utf-8") == "0.1.0"
+    assert not (root / "extension").exists()

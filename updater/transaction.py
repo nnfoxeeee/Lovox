@@ -36,6 +36,26 @@ def remove_tree(path: Path) -> None:
         shutil.rmtree(path)
 
 
+def inherit_installation_permissions(root: Path, components: list[str]) -> None:
+    if os.name != "nt":
+        return
+    tool = Path(os.environ["SystemRoot"]) / "System32/icacls.exe"
+    for component in components:
+        if component not in COMPONENTS:
+            raise ValueError("Недопустимый компонент для восстановления прав")
+        # tempfile creates a private directory for the elevated account. Moving its
+        # children preserves that DACL, which can exclude the ordinary app user.
+        # Reset only installed program components to inherit their installation's ACL.
+        subprocess.run(
+            [str(tool), str(root / component), "/reset", "/T", "/Q"],
+            check=True,
+            timeout=120,
+            capture_output=True,
+            cwd=root,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+
+
 def version(value: str) -> tuple[int, int, int]:
     import re
 
@@ -171,6 +191,7 @@ def install(root: Path, stage: Path, manifest: dict, health_check=None) -> None:
         registration = backup / "app" / "native-host.json"
         if "app" in components and registration.is_file():
             shutil.copyfile(registration, root / "app" / "native-host.json")
+        inherit_installation_permissions(root, components)
         state["phase"] = "health_check"
         atomic_json(journal, state)
         installed_version = root / "app/_internal/VERSION"

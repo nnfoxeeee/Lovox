@@ -128,13 +128,14 @@ with tempfile.TemporaryDirectory(prefix="lovox-update-acceptance-", ignore_clean
                     stdout=log,
                     stderr=log,
                 )
-                print("Waiting for Windows UAC confirmation for the isolated updater...", flush=True)
+                print("Waiting for the isolated updater to start installation...", flush=True)
                 wait(
                     receipt.is_file,
                     300,
                     heartbeat=lambda: client.post(f"/api/sessions/{session}/heartbeat").raise_for_status(),
                 )
                 launch = json.loads(receipt.read_text(encoding="utf-8"))
+                assert launch.get("elevated") is False, "Per-user installation must not request elevation"
                 if launch["state"] != "accepted":
                     client.post("/api/shutdown").raise_for_status()
                     raise AssertionError(launch)
@@ -171,7 +172,8 @@ with tempfile.TemporaryDirectory(prefix="lovox-update-acceptance-", ignore_clean
                         "updater_replaced_itself": True,
                         "restarted_new_exe": True,
                         "chat_and_model_data_preserved": True,
-                        "uac_accepted_before_old_app_shutdown": True,
+                        "installer_started_before_old_app_shutdown": True,
+                        "elevation_requested": launch.get("elevated", True),
                         "restarted_without_elevation": True,
                         "updater_started_with_old_app_as_cwd": True,
                     }
