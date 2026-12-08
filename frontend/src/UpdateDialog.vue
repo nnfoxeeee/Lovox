@@ -9,17 +9,19 @@ const laterVisible=ref(false);
 let laterTimer:ReturnType<typeof setTimeout>|undefined;
 const preload=new Image();preload.src=laterImage;
 function hideLater(){clearTimeout(laterTimer);laterVisible.value=false;}
-function remindLater(){
+function remindLater(event?:Event){
+  event?.preventDefault();
   if(s.updateBusy||s.updateApplied)return;
-  dismiss();
+  s.updatePrompt=false;
   clearTimeout(laterTimer);
   laterVisible.value=true;
   laterTimer=setTimeout(hideLater,800);
 }
 onBeforeUnmount(()=>clearTimeout(laterTimer));
-function dismiss(event?:Event){
-  event?.preventDefault();
-  if(!s.updateBusy&&!s.updateApplied)s.updatePrompt=false;
+function backdrop(event:MouseEvent){
+  if(event.target!==dialog.value)return;
+  const box=dialog.value.getBoundingClientRect();
+  if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)remindLater();
 }
 watch(()=>s.updatePrompt,async visible=>{
   await nextTick();
@@ -29,8 +31,8 @@ watch(()=>s.updatePrompt,async visible=>{
 </script>
 
 <template>
-  <dialog ref="dialog" class="update-dialog" aria-labelledby="update-title" aria-describedby="update-description" @cancel="dismiss">
-    <button v-if="!s.updateBusy&&!s.updateApplied" class="icon modal-close" aria-label="Напомнить позже" @click="dismiss()"><X :size="20"/></button>
+  <dialog ref="dialog" class="update-dialog" aria-labelledby="update-title" aria-describedby="update-description" @cancel="remindLater" @click="backdrop">
+    <button v-if="!s.updateBusy&&!s.updateApplied" class="icon modal-close" aria-label="Напомнить позже" @click="remindLater"><X :size="20"/></button>
     <div class="update-dialog-logo"><AudioLines :size="28"/></div>
     <template v-if="s.updateApplied">
       <h2 id="update-title">Устанавливаем обновление</h2>

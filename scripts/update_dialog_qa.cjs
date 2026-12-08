@@ -65,10 +65,23 @@ const distribution=path.resolve(process.env.LOCALVOICE_FRONTEND_DIST||'frontend/
     await test.page.keyboard.press('Escape');
     await test.dialog.waitFor({state:'hidden'});
     assert.equal(test.calls.download,0);
-    assert.equal(await test.page.locator('.update-later-flash').count(),0,'Escape must not show the Later picture');
+    await test.page.locator('.update-later-flash').waitFor();
+    await test.page.locator('.update-later-flash').waitFor({state:'detached'});
     await test.page.reload();
     await test.dialog.waitFor();
     assert.equal(test.calls.download,0,'A new launch must remind again without downloading');
+    await test.dialog.getByRole('button',{name:'Напомнить позже',exact:true}).click();
+    await test.dialog.waitFor({state:'hidden'});
+    await test.page.locator('.update-later-flash').waitFor();
+    await test.page.locator('.update-later-flash').waitFor({state:'detached'});
+    assert.equal(test.calls.download,0,'The close button must postpone without downloading');
+    await test.page.reload();
+    await test.dialog.waitFor();
+    await test.page.mouse.click(5,5);
+    await test.dialog.waitFor({state:'hidden'});
+    await test.page.locator('.update-later-flash').waitFor();
+    await test.page.locator('.update-later-flash').waitFor({state:'detached'});
+    assert.equal(test.calls.download,0,'Backdrop dismissal must not download');
     await test.context.close();report.startupPromptEscapeAndRemindOnNextLaunch=true;
 
     test=await scenario();
