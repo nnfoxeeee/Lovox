@@ -65,6 +65,7 @@ const distribution=path.resolve(process.env.LOCALVOICE_FRONTEND_DIST||'frontend/
     await test.page.keyboard.press('Escape');
     await test.dialog.waitFor({state:'hidden'});
     assert.equal(test.calls.download,0);
+    assert.equal(await test.page.locator('.update-later-flash').count(),0,'Escape must not show the Later picture');
     await test.page.reload();
     await test.dialog.waitFor();
     assert.equal(test.calls.download,0,'A new launch must remind again without downloading');
@@ -74,6 +75,20 @@ const distribution=path.resolve(process.env.LOCALVOICE_FRONTEND_DIST||'frontend/
     await test.dialog.waitFor();
     await test.dialog.getByRole('button',{name:'Позже',exact:true}).click();
     await test.dialog.waitFor({state:'hidden'});
+    const flash=test.page.locator('.update-later-flash');
+    await flash.waitFor();
+    const animation=await flash.evaluate(async element=>{
+      const animation=element.getAnimations()[0];animation.pause();animation.currentTime=250;
+      const image=element.querySelector('img');await image.decode();
+      const frames=animation.effect.getKeyframes();
+      const result={duration:animation.effect.getTiming().duration,plateau:(frames[2].offset-frames[1].offset)*500,width:image.naturalWidth,height:image.naturalHeight,opacity:getComputedStyle(element).opacity,pointerEvents:getComputedStyle(element).pointerEvents};
+      animation.play();return result;
+    });
+    assert.equal(animation.duration,500);assert(Math.abs(animation.plateau-100)<0.001);
+    assert.equal(animation.opacity,'1');assert.equal(animation.pointerEvents,'none');
+    assert.equal(animation.width,1260);assert.equal(animation.height,1680);
+    await flash.waitFor({state:'detached'});
+    report.originalLaterImageWith100msHold=true;
     await test.page.getByRole('button',{name:'Доступна версия 9.0.0'}).click();
     await test.page.getByRole('button',{name:'Проверить обновления',exact:true}).click();
     await test.dialog.waitFor();

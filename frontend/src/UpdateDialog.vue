@@ -1,9 +1,22 @@
 <script setup lang="ts">
-import {nextTick,ref,watch} from 'vue';
+import {nextTick,onBeforeUnmount,ref,watch} from 'vue';
 import {AudioLines,Download,X} from 'lucide-vue-next';
 import {useStudio} from './store';
+import laterImage from './assets/update-later.png';
 
 const s=useStudio(),dialog=ref<HTMLDialogElement>();
+const laterVisible=ref(false);
+let laterTimer:ReturnType<typeof setTimeout>|undefined;
+const preload=new Image();preload.src=laterImage;
+function hideLater(){clearTimeout(laterTimer);laterVisible.value=false;}
+function remindLater(){
+  if(s.updateBusy||s.updateApplied)return;
+  dismiss();
+  clearTimeout(laterTimer);
+  laterVisible.value=true;
+  laterTimer=setTimeout(hideLater,800);
+}
+onBeforeUnmount(()=>clearTimeout(laterTimer));
 function dismiss(event?:Event){
   event?.preventDefault();
   if(!s.updateBusy&&!s.updateApplied)s.updatePrompt=false;
@@ -37,12 +50,15 @@ watch(()=>s.updatePrompt,async visible=>{
       </div>
       <p v-if="s.updateError" class="error-text" role="alert">{{s.updateError}}</p>
       <div class="actions">
-        <button class="secondary" :disabled="s.updateBusy" @click="dismiss()">Позже</button>
+        <button class="secondary" :disabled="s.updateBusy" @click="remindLater">Позже</button>
         <button v-if="s.update?.installable" class="primary" :disabled="s.updateBusy" autofocus @click="s.installUpdate()"><Download :size="17"/>{{s.updateBusy?'Обновляем…':'Обновить'}}</button>
         <a v-else class="primary" :href="s.update?.url" target="_blank" rel="noopener">Обновить</a>
       </div>
     </template>
   </dialog>
+  <div v-if="laterVisible" class="update-later-flash" aria-hidden="true" @animationend="hideLater">
+    <img :src="laterImage" alt=""/>
+  </div>
 </template>
 
 <style scoped>
@@ -57,4 +73,9 @@ watch(()=>s.updatePrompt,async visible=>{
 .update-dialog progress{width:100%;accent-color:#ff7818;}
 .update-dialog a.primary{display:inline-flex;align-items:center;text-decoration:none;}
 @media(max-width:420px){.update-dialog{padding:24px;}.update-dialog h2{font-size:23px;}}
+.update-later-flash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:none;animation:later-flash 500ms linear both;}
+.update-later-flash img{display:block;width:auto;height:auto;max-width:min(480px,88vw);max-height:85dvh;object-fit:contain;border-radius:16px;box-shadow:0 16px 70px #0006;}
+@keyframes later-flash{0%{opacity:0}40%{opacity:1}60%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.update-later-flash{animation-duration:100ms;animation-name:later-still;}}
+@keyframes later-still{from,to{opacity:1}}
 </style>
