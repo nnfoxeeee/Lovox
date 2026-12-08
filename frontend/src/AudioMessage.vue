@@ -2,6 +2,7 @@
 import {computed,onMounted,onUnmounted,ref,watch} from 'vue';
 import {Play,Pause,Download,RefreshCw,Trash2,Square,Volume2,AudioLines} from 'lucide-vue-next';
 import {useStudio} from './store';
+import SpeedSelect from './SpeedSelect.vue';
 import type {Job} from '../../shared/player';
 const props=defineProps<{job:Job & {voice_name?:string}}>();
 const emit=defineEmits<{retry:[];remove:[];cancel:[]}>();
@@ -29,7 +30,7 @@ onMounted(()=>{observer=new IntersectionObserver(entries=>{visible=entries[0]?.i
       </div>
     </div>
     <div v-else class="generation-state"><span>{{({waiting:'В очереди',loading:'Подготовка нейросети…',generating:'Генерируется речь…',cancelled:'Генерация остановлена',error:'Ошибка генерации'} as Record<string,string>)[job.state]||job.state}}</span><progress v-if="['waiting','loading','generating'].includes(job.state)" :value="job.progress" max="1"/><p v-if="job.error" class="error-text">{{job.error}}</p></div>
-    <div class="audio-meta"><span>{{clock(position)}} / {{clock(duration)}}</span><div class="audio-settings"><select v-model="rate" aria-label="Скорость воспроизведения"><option v-for="n in [.5,.75,1,1.25,1.5,2]" :key="n" :value="n">{{n}}×</option></select><Volume2 :size="14"/><input v-model.number="volume" aria-label="Громкость" type="range" min="0" max="1" step=".05"/></div></div>
+    <div class="audio-meta"><span>{{clock(position)}} / {{clock(duration)}}</span><div class="audio-settings"><SpeedSelect v-model="rate" label="Скорость воспроизведения" :options="[.5,.75,1,1.25,1.5,2]"/><Volume2 :size="14"/><input v-model.number="volume" aria-label="Громкость" type="range" min="0" max="1" step=".05"/></div></div>
   </div>
   <div class="message-actions"><template v-if="ready"><button class="icon" title="Скачать" @click="s.download(`/api/v1/audio/${job.id}/download?format=${format}`,`Lovox-${job.id}.${format}`).catch(e=>s.error=String(e))"><Download :size="14"/></button><select v-model="format" aria-label="Формат экспорта"><option v-for="f in ['wav','mp3','flac','ogg']" :key="f" :value="f">{{f.toUpperCase()}}</option></select></template><button v-if="['waiting','loading','generating'].includes(job.state)" class="icon" title="Остановить генерацию" @click="emit('cancel')"><Square :size="14"/></button><button v-else class="icon" title="Сгенерировать ещё раз" @click="emit('retry')"><RefreshCw :size="14"/></button><button class="icon" title="Удалить аудиозапись" @click="emit('remove')"><Trash2 :size="14"/></button></div>
 </article></template>

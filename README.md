@@ -57,7 +57,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -SkipFrontend
 
 Репозиторий: [nnfoxeeee/Lovox](https://github.com/nnfoxeeee/Lovox). [Статус и ограничения](DEVELOPMENT_STATUS.md), [следующие задачи](NEXT_SESSION.md), [сборки и подписи](docs/RELEASING.md), [лицензии](THIRD_PARTY_NOTICES.md).
 
-[Скачать EXE-установщик 0.1.6](https://github.com/nnfoxeeee/Lovox/releases/download/v0.1.6/LocalVoice-Setup-x64.exe) · [Релиз 0.1.6](https://github.com/nnfoxeeee/Lovox/releases/tag/v0.1.6). При переходе со старых 0.2.x запускайте установщик: новая нумерация начинается с 0.1.0, защита updater от отката сохранена.
+[Скачать EXE-установщик 0.1.7](https://github.com/nnfoxeeee/Lovox/releases/download/v0.1.7/LocalVoice-Setup-x64.exe) · [Релиз 0.1.7](https://github.com/nnfoxeeee/Lovox/releases/tag/v0.1.7). При переходе со старых 0.2.x запускайте установщик: новая нумерация начинается с 0.1.0, защита updater от отката сохранена.
 
 Если установлен старый неисправный модуль из 0.1.0–0.1.5, один раз установите 0.1.6 через EXE поверх текущей установки. Это восстанавливает сам updater; личные данные сохраняются. Следующие обычные обновления выполняются от имени пользователя без UAC.
 

@@ -17,6 +17,7 @@ import psutil
 parser = argparse.ArgumentParser()
 parser.add_argument("--old", type=Path, required=True)
 parser.add_argument("--new", type=Path, required=True)
+parser.add_argument("--keep-old-updater", action="store_true")
 args = parser.parse_args()
 
 
@@ -82,8 +83,9 @@ with tempfile.TemporaryDirectory(prefix="lovox-update-acceptance-", ignore_clean
     try:
         shutil.copytree(args.old / "portable", root, dirs_exist_ok=True)
         # One-time recovery of the old broken module, exactly as with affected installations.
-        shutil.rmtree(root / "updater")
-        shutil.copytree(args.new / "portable/updater", root / "updater")
+        if not args.keep_old_updater:
+            shutil.rmtree(root / "updater")
+            shutil.copytree(args.new / "portable/updater", root / "updater")
         (root / "updater/bootstrap-marker.txt").write_text("old module marker", encoding="utf-8")
         env = {**os.environ, "LOCALVOICE_HOME": str(root)}
         connection = root / "connection.json"
@@ -176,6 +178,7 @@ with tempfile.TemporaryDirectory(prefix="lovox-update-acceptance-", ignore_clean
                         "elevation_requested": launch.get("elevated", True),
                         "restarted_without_elevation": True,
                         "updater_started_with_old_app_as_cwd": True,
+                        "kept_old_updater_for_installation": args.keep_old_updater,
                     }
                 )
             )
