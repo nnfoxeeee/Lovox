@@ -26,42 +26,7 @@
 
 Для совместимости сохранены технические имена `LocalVoice-Setup-x64.exe`, `LocalVoice.Host.exe`, Native Host ID и каталог данных `%LOCALAPPDATA%/LocalVoice`. Чаты, модели и голосовые профили сохраняются отдельно от программных файлов. Есть перенос данных в настройках. Служб Lovox, автозагрузки, трея и телеметрии нет.
 
-## Разработка
 
-Python 3.12 x64, Node.js 22.16+. Все зависимости закреплены.
-
-```powershell
-py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.lock
-npm.cmd ci --prefix frontend
-npm.cmd run build --prefix frontend
-npm.cmd ci --prefix extension
-npm.cmd run build --prefix extension
-.venv/Scripts/python scripts/prepare_phonemizer.py
-.venv/Scripts/python scripts/models.py download --model kokoro-ru
-.venv/Scripts/python -m backend.app.launcher
-```
-
-`prepare_phonemizer.py` получает проверенный независимый eSpeak CLI и соответствующие исходники. Он используется только для фонем; звук создаёт нейросеть. При сборке этот шаг выполняется автоматически.
-
-```powershell
-.venv/Scripts/python -m pytest -q
-.venv/Scripts/ruff check backend native-host updater scripts tests
-.venv/Scripts/ruff format --check backend native-host updater scripts tests
-.venv/Scripts/python -m mypy backend/app
-powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -SkipFrontend
-.tools/Inno/ISCC.exe installer/LocalVoice.iss
-```
-
-Для параллельной сборки без замены открытой portable-копии: `-OutputRoot dist/candidate`. Последующие инструменты упаковки/QA принимают абсолютный путь через `LOCALVOICE_BUILD_ROOT`. Результаты QA и локальные артефакты исключены из git.
-
-Репозиторий: [nnfoxeeee/Lovox](https://github.com/nnfoxeeee/Lovox). [Статус и ограничения](DEVELOPMENT_STATUS.md), [следующие задачи](NEXT_SESSION.md), [сборки и подписи](docs/RELEASING.md), [лицензии](THIRD_PARTY_NOTICES.md).
-
-[Скачать EXE-установщик 0.1.7](https://github.com/nnfoxeeee/Lovox/releases/download/v0.1.7/LocalVoice-Setup-x64.exe) · [Релиз 0.1.7](https://github.com/nnfoxeeee/Lovox/releases/tag/v0.1.7). При переходе со старых 0.2.x запускайте установщик: новая нумерация начинается с 0.1.0, защита updater от отката сохранена.
-
-Если установлен старый неисправный модуль из 0.1.0–0.1.5, один раз установите 0.1.6 через EXE поверх текущей установки. Это восстанавливает сам updater; личные данные сохраняются. Следующие обычные обновления выполняются от имени пользователя без UAC.
-
-Встроенный апдейтер устанавливает обновление от имени пользователя, если папка установки доступна для записи. Для обычной установки в %LOCALAPPDATA% UAC не требуется. Только защищённая папка требует повышения прав; при отказе Lovox остаётся открытым. Приложение перезапускается с обычными правами.
 
 При каждом открытии Lovox проверяет наличие новой версии и показывает окно «Обновиииииимся?» с номером версии и кнопкой «Обновить». «Позже» откладывает напоминание только до следующего запуска. Скачивание начинается после нажатия «Обновить», обычная установка выполняется без UAC. Проверка также доступна вручную в настройках обновлений.
 
