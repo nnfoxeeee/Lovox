@@ -31,6 +31,7 @@ parser.add_argument("--timeout", type=int, default=180)
 parser.add_argument("--text", default="Доброе утро! Это настоящая локальная речь.")
 parser.add_argument("--report", type=Path)
 parser.add_argument("--speech-rate", type=float, default=1)
+parser.add_argument("--runtime-cache", type=Path, help="Use an already verified unpacked component for QA")
 args = parser.parse_args()
 models = args.models.resolve() if args.models else data_dir("models")
 spec = importlib.util.spec_from_file_location("host", root / "native-host/host.py")
@@ -47,11 +48,20 @@ def command(child, name):
     return response["result"]
 
 
-with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
+with tempfile.TemporaryDirectory(prefix="localvoice-e2e-", ignore_cleanup_errors=True) as temporary:
     # Explicit optional component in the isolated QA home; never add FFmpeg to release artifacts.
     component = Path(temporary) / "components" / "ffmpeg.exe"
     component.parent.mkdir()
     shutil.copyfile(ffmpeg(), component)
+    if args.runtime_cache:
+        import _winapi
+
+        from backend.app import bundles
+
+        item = next(f for f in bundles.manifest("cosyvoice3")["files"] if f["path"] == "runtime.zip")
+        destination = Path(temporary) / "cache" / ("cosyvoice-runtime-" + item["sha256"][:16])
+        destination.parent.mkdir(exist_ok=True)
+        _winapi.CreateJunction(str(args.runtime_cache.resolve()), str(destination))
     env = {**os.environ, "LOCALVOICE_HOME": temporary, "LOCALVOICE_MODELS": str(models)}
     child = subprocess.Popen(
         [
@@ -137,16 +147,45 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
                         break
                     time.sleep(0.1)
                 assert state in {"loading", "generating"}, "Cancellation must interrupt active inference"
-                owned = {p.pid for p in psutil.Process(backend_pid).children(recursive=True)}
+                # The backend's hidden console lives until backend shutdown.
+                # Cancellation must stop the inference tree, not that console.
+                roots = [
+                    p
+                    for p in psutil.Process(backend_pid).children()
+                    if "--multiprocessing-fork" in p.cmdline()
+                ]
+                inference = [p for parent in roots for p in [parent, *parent.children(recursive=True)]]
+                owned = {p.pid: p.create_time() for p in inference}
                 assert owned, "No managed inference process was observed"
                 response = client.post(f"/api/jobs/{pending['id']}/cancel")
                 assert response.status_code == 200, response.text
+
+                def still_running(pid, created):
+                    try:
+                        process = psutil.Process(pid)
+                        if process.create_time() != created:
+                            return False
+                        process.wait(timeout=0)
+                        return False
+                    except psutil.NoSuchProcess:
+                        return False
+                    except psutil.TimeoutExpired:
+                        return True
+
                 for _ in range(100):
-                    if not any(psutil.pid_exists(pid) for pid in owned):
+                    if not any(still_running(pid, created) for pid, created in owned.items()):
                         break
                     time.sleep(0.1)
-                assert not any(psutil.pid_exists(pid) for pid in owned), (
-                    "CosyVoice child survived cancellation"
+                survivors = [pid for pid, created in owned.items() if still_running(pid, created)]
+                assert not survivors, "CosyVoice children survived cancellation: " + str(
+                    [
+                        {
+                            "pid": pid,
+                            "name": psutil.Process(pid).name(),
+                            "args": psutil.Process(pid).cmdline()[1:],
+                        }
+                        for pid in survivors
+                    ]
                 )
                 report["cancel_stops_all_inference_processes"] = True
         command(child, "release_session")
@@ -213,6 +252,12 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
             child.terminate()
             child.wait(timeout=5)
         if backend_pid and psutil.pid_exists(backend_pid):
-            for descendant in psutil.Process(backend_pid).children(recursive=True):
-                descendant.kill()
-            psutil.Process(backend_pid).kill()
+            backend = psutil.Process(backend_pid)
+            if backend.environ().get("LOCALVOICE_HOME") == temporary:
+                owned = [*backend.children(recursive=True), backend]
+                for process in owned:
+                    try:
+                        process.kill()
+                    except psutil.NoSuchProcess:
+                        pass
+                psutil.wait_procs(owned, timeout=10)
