@@ -24,8 +24,8 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--frozen", action="store_true")
 parser.add_argument("--reference", type=Path)
 parser.add_argument("--reference-text", default="")
-parser.add_argument("--voice", default="kokoro-ru-masha")
-parser.add_argument("--engine", choices=["kokoro-ru", "f5-ru", "tiny-voca-ru"], default="kokoro-ru")
+parser.add_argument("--voice", default="cosyvoice3-F")
+parser.add_argument("--engine", choices=["cosyvoice3", "tiny-voca-ru"], default="cosyvoice3")
 parser.add_argument("--models", type=Path)
 parser.add_argument("--timeout", type=int, default=180)
 parser.add_argument("--text", default="Доброе утро! Это настоящая локальная речь.")
@@ -81,7 +81,7 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
         ) as client:
             voice = args.voice
             settings = client.get("/api/settings").json()
-            settings["clone_engine"] = "f5-ru"
+            settings["clone_engine"] = "cosyvoice3"
             settings["speech_rate"] = args.speech_rate
             assert client.put("/api/settings", json=settings).status_code == 200
             if args.reference:
@@ -129,6 +129,26 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-") as temporary:
                 "wav_bytes": len(audio.content),
                 "mp3_bytes": len(mp3.content),
             }
+            if args.engine == "cosyvoice3":
+                pending = client.post("/api/jobs", json={"text": args.text * 3, "voice": voice}).json()
+                for _ in range(100):
+                    state = client.get(f"/api/jobs/{pending['id']}").json()["state"]
+                    if state in {"loading", "generating"}:
+                        break
+                    time.sleep(0.1)
+                assert state in {"loading", "generating"}, "Cancellation must interrupt active inference"
+                owned = {p.pid for p in psutil.Process(backend_pid).children(recursive=True)}
+                assert owned, "No managed inference process was observed"
+                response = client.post(f"/api/jobs/{pending['id']}/cancel")
+                assert response.status_code == 200, response.text
+                for _ in range(100):
+                    if not any(psutil.pid_exists(pid) for pid in owned):
+                        break
+                    time.sleep(0.1)
+                assert not any(psutil.pid_exists(pid) for pid in owned), (
+                    "CosyVoice child survived cancellation"
+                )
+                report["cancel_stops_all_inference_processes"] = True
         command(child, "release_session")
         child.stdin.close()
         child.wait(timeout=10)

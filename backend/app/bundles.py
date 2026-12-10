@@ -14,10 +14,10 @@ from pathlib import Path
 from .config import RESOURCE, data_dir
 from .hashing import digest
 
-CATALOG = ("kokoro-ru", "f5-ru", "tiny-voca-ru")
+CATALOG = ("cosyvoice3", "tiny-voca-ru")
 BUILTINS = {
-    "kokoro-ru-masha": ("Маша · Kokoro RU", "kokoro-ru"),
-    "kokoro-ru-sveta": ("Света · Kokoro RU", "kokoro-ru"),
+    "cosyvoice3-F": ("CosyVoice · женский", "cosyvoice3"),
+    "cosyvoice3-M": ("CosyVoice · мужской", "cosyvoice3"),
     "tiny-ru-F": ("Русский · женский", "tiny-voca-ru"),
     "tiny-ru-M": ("Русский · мужской", "tiny-voca-ru"),
 }
@@ -102,22 +102,30 @@ def download(key: str, progress: Callable[[dict], None]) -> None:
         if offset >= item["size"]:
             part.unlink()
             offset = 0
-        request = urllib.request.Request(
-            f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/{item['remote']}",
-            headers={"Range": f"bytes={offset}-"} if offset else {},
+        url = item.get("url") or (
+            f"https://huggingface.co/{item['repo']}/resolve/{item['revision']}/{item['remote']}"
         )
-        with urllib.request.urlopen(request, timeout=60) as response:
-            if response.status != 206:
-                offset = 0
-            elif not response.headers.get("Content-Range", "").startswith(f"bytes {offset}-"):
-                raise ValueError("Сервер вернул неверный диапазон файла модели")
-            with part.open("ab" if offset else "wb") as stream:
-                while block := response.read(1024 * 1024):
-                    offset += len(block)
-                    if offset > item["size"]:
-                        raise ValueError("Размер загружаемой модели превышает закреплённый")
-                    stream.write(block)
-                    progress({"bytes": completed + offset, "total": total, "file": item["path"]})
+        while offset < item["size"]:
+            end = min(offset + 16 * 1024 * 1024, item["size"]) - 1
+            ranged = item["size"] > 16 * 1024 * 1024 or offset > 0
+            request = urllib.request.Request(
+                url, headers={"Range": f"bytes={offset}-{end}"} if ranged else {}
+            )
+            with urllib.request.urlopen(request, timeout=60) as response:
+                if response.status != 206:
+                    offset = 0
+                elif not response.headers.get("Content-Range", "").startswith(f"bytes {offset}-"):
+                    raise ValueError("Сервер вернул неверный диапазон файла модели")
+                before = offset
+                with part.open("ab" if offset else "wb") as stream:
+                    while block := response.read(1024 * 1024):
+                        offset += len(block)
+                        if offset > item["size"]:
+                            raise ValueError("Размер загружаемой модели превышает закреплённый")
+                        stream.write(block)
+                        progress({"bytes": completed + offset, "total": total, "file": item["path"]})
+                if offset <= before:
+                    raise ValueError("Сервер вернул пустой фрагмент модели; повторите загрузку")
         if part.stat().st_size != item["size"] or digest(part) != item["sha256"]:
             part.unlink(missing_ok=True)
             raise ValueError("Ошибка контрольной суммы загруженной модели")

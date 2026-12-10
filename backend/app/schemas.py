@@ -40,15 +40,15 @@ class Settings(Strict):
     normalize_numbers: bool = True
     language: Literal["ru"] = "ru"
     dictionary: dict[str, str] = Field(default_factory=dict, max_length=500)
-    default_voice: str = "kokoro-ru-masha"
+    default_voice: str = "tiny-ru-F"
     personal_voice: str = ""
-    clone_engine: Literal["f5-ru"] = "f5-ru"
+    clone_engine: Literal["cosyvoice3"] = "cosyvoice3"
     cache_mb: int = Field(default=512, ge=16, le=8192)
 
 
 class Synthesis(Strict):
     text: str = Field(min_length=1, max_length=100000)
-    voice: str = Field(default="kokoro-ru-masha", min_length=1, max_length=100)
+    voice: str = Field(default="tiny-ru-F", min_length=1, max_length=100)
     start: bool = True
     chat_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     message_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")

@@ -19,19 +19,19 @@ def test_real_russian_and_voice_clone():
     transcript = os.environ.get("LOCALVOICE_TEST_REFERENCE_TEXT")
     assert transcript, "Set LOCALVOICE_TEST_REFERENCE_TEXT to the exact recording transcript"
     subprocess.run(
-        [sys.executable, "scripts/smoke_model.py", "--engine", "kokoro-ru"], check=True, timeout=120
+        [sys.executable, "scripts/smoke_model.py", "--engine", "cosyvoice3"], check=True, timeout=1200
     )
     subprocess.run(
         [
             sys.executable,
             "scripts/smoke_model.py",
             "--engine",
-            "f5-ru",
+            "cosyvoice3",
             "--reference",
             reference,
             "--reference-text",
             transcript,
         ],
         check=True,
-        timeout=600,
+        timeout=1200,
     )

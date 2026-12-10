@@ -6,7 +6,7 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
   if(!page)throw Error('Native window did not load the local studio');
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   await page.waitForSelector('textarea');
-  for(const name of ['Маша · Kokoro RU','Света · Kokoro RU']){
+  for(const name of ['CosyVoice · женский','CosyVoice · мужской']){
     await page.getByRole('option',{name,exact:true}).first().waitFor({state:'attached'});
   }
   if(await page.getByRole('option',{name:/Ava|Saki|Qwen/}).count())throw Error('Foreign voice is still offered');
@@ -25,8 +25,8 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
   await page.getByRole('button',{name:'Настройки',exact:true}).first().click();
   await page.getByRole('button',{name:'Модели',exact:true}).click();
   await page.getByRole('heading',{name:'tiny-voca-ru · готовые русские F/M'}).waitFor();
-  await page.getByRole('heading',{name:'Kokoro RU · Маша и Света'}).waitFor();
-  await page.getByRole('heading',{name:'F5 Russian · клонирование голоса'}).waitFor();
+  await page.getByRole('heading',{name:'CosyVoice 3',exact:true}).waitFor();
+  if(await page.getByRole('heading',{name:/Kokoro|F5/}).count())throw Error('Retired model still visible');
   if(await page.getByText('MOSS-TTS-Nano',{exact:true}).count())throw Error('Retired model still visible');
   if(process.argv[5]){
     const tiny=page.locator('section.card').filter({has:page.getByRole('heading',{name:'tiny-voca-ru · готовые русские F/M',exact:true})});
@@ -36,7 +36,8 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
     await page.getByText('Веса проверены и установлены. Выберите голос в чате.',{exact:true}).waitFor();
   }
   await page.getByRole('button',{name:'Настройки',exact:true}).last().click();
-  await page.getByText('Персональные голоса озвучиваются русской моделью F5.',{exact:false}).waitFor();
+  await page.getByText('Персональные голоса озвучиваются CosyVoice 3.',{exact:false}).waitFor();
+  if(await page.getByRole('option',{name:/F5|Kokoro/}).count())throw Error('Retired clone engine still offered');
   await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   await page.screenshot({path:process.argv[4]});
   const result=await page.evaluate(async()=>{
@@ -46,12 +47,12 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
     if(!voices.some(v=>v.id==='tiny-ru-F'))throw Error('Russian model voices missing');
     // Keep an extra extension-like lease alive: closing the window must still stop everything.
     await fetch('/api/sessions',{method:'POST',headers});
-    const response=await fetch('/api/v1/chats',{method:'POST',headers,body:JSON.stringify({text:'Доброе утро! '.repeat(400),voice:'tiny-ru-F'})});
+    const response=await fetch('/api/v1/chats',{method:'POST',headers,body:JSON.stringify({text:'Доброе утро! '.repeat(400),voice:'cosyvoice3-F'})});
     if(!response.ok)throw Error(await response.text());
     return {chatCreated:true};
   });
   if(errors.length)throw Error(errors.join('\n'));
-  console.log(JSON.stringify({...result,speechRatePersisted:true,russianCatalogOnly:true,kokoroVoicesVisible:true,playbackModePersisted:true,modelSettingsVisible:true,offlineImportUi:!!process.argv[5],pageErrors:errors}));
+  console.log(JSON.stringify({...result,speechRatePersisted:true,russianCatalogOnly:true,cosyvoiceVoicesVisible:true,f5AndKokoroRemoved:true,playbackModePersisted:true,modelSettingsVisible:true,offlineImportUi:!!process.argv[5],pageErrors:errors}));
   // Drop the QA transport without sending Browser.close to embedded WebView2.
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

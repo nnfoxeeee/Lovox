@@ -14,13 +14,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from backend.app import bundles
 from backend.app.config import data_dir
 from backend.app.engines.alternative import tiny_runtime
-from backend.app.engines.russian import F5Russian, KokoroRussian
+from backend.app.engines.cosyvoice import CosyVoiceRussian
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--engine", choices=bundles.CATALOG, default="kokoro-ru")
+parser.add_argument("--engine", choices=bundles.CATALOG, default="cosyvoice3")
 parser.add_argument("--reference", type=Path)
 parser.add_argument("--reference-text", default="")
-parser.add_argument("--voice", default="kokoro-ru-masha")
+parser.add_argument("--voice", default="cosyvoice3-F")
 parser.add_argument("--text", default="Доброе утро! Это проверка локального синтеза русской речи.")
 parser.add_argument("--report", type=Path)
 parser.add_argument("--speech-rate", type=float, default=1)
@@ -29,12 +29,8 @@ bundles.validate(args.engine)
 started = time.perf_counter()
 folder = bundles.root(args.engine)
 runtime: Any
-if args.engine == "kokoro-ru":
-    runtime = KokoroRussian(folder, 2)
-elif args.engine == "f5-ru":
-    if not args.reference or not args.reference_text:
-        parser.error("F5 needs --reference and --reference-text")
-    runtime = F5Russian(folder, 2)
+if args.engine == "cosyvoice3":
+    runtime = CosyVoiceRussian(folder, 2)
 else:
     runtime, stress = tiny_runtime(folder, 2)
 loaded = time.perf_counter()
@@ -65,3 +61,6 @@ report = {
 report_path = args.report or data_dir("benchmarks") / (args.engine + ".json")
 report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 print(json.dumps(report, indent=2))
+
+if isinstance(runtime, CosyVoiceRussian):
+    runtime.close()

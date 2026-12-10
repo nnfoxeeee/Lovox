@@ -1,5 +1,13 @@
 # Следующая сессия
 
+## CosyVoice 3 / удаление F5 — 0.1.9 в работе
+
+Пользователь выбрал локальную CosyVoice 3 вместо Kokoro и дополнительно потребовал удалить F5. Активный каталог: только CosyVoice 3 и tiny-voca-ru. F5/Kokoro убраны из каталогов, генерации, настроек и сборки; существующие записи и персональные профили не удаляются. Старые clone_engine мигрируют на cosyvoice3. Для CosyVoice есть два синтетических tiny-voca F/M образца в дополнительном компоненте и клонирование по профилю 3–30 с с точной расшифровкой.
+
+Веса FunAudioLLM/Fun-CosyVoice3-0.5B-2512 закреплены на 29e01c4e8d000f4bcd70751be16fa94bf3d85a18. Отдельный Windows CPU-компонент (~391 МБ ZIP, ~1,7 ГБ после распаковки) включает самостоятельный Python и зависимости requirements-cosyvoice.lock; веса скачиваются отдельно, полный bundle ~4,83 ГБ. Архив предполагается опубликованным активом Lovox-CosyVoice3-CPU-x64.zip релиза v0.1.9, SHA закреплён в models.lock.json. В генерации сеть явно запрещена; backend владеет mp worker и его дочерним процессом, есть дополнительный parent watchdog. Основной app по-прежнему не содержит torch/transformers. Код runtime и изменения upstream — vendor/cosyvoice/UPSTREAM.json; файлы лицензий сохраняются.
+
+Реальный standalone CPU синтез прошёл: `.runtime/cosy-acceptance.json`, WAV `.runtime/cosyvoice3-F.wav` и `cosyvoice3-M.wav`. Первый запуск модели 21,58 с; F 4,44 с аудио за 108,06 с, M 4,64 с за 136,48 с (M тестировался при параллельной упаковке/QA). Peak RSS ~6232 МБ. ЭТО НЕ REALTIME и не доказательство отсутствия акцента. Whisper base в первой записи распознал «Русская Рича» вместо «русской речи»; нельзя утверждать идеальное произношение. Пользователю показана проба. Качество личного голоса и естественность требуют прослушивания. Основной installer и frozen GUI/E2E пока проверяются отдельно; не считать эту запись фактом публикации 0.1.9.
+
 ## Расширение 0.1.8 (10 декабря)
 
 Опубликован обычный latest [релиз 0.1.8](https://github.com/nnfoxeeee/Lovox/releases/tag/v0.1.8), не prerelease: EXE, portable, расширение, подписанный update и SHA256SUMS (7 файлов). Исходный commit `a051d978c181d3675b8d07848fd77d977d2373cf`; удалённая правка README `ef9e0aa` сохранена при rebase. Последняя проверка MV3: `.runtime/extension-ui018-final.log`, реальный Native/Windows GUI: `.runtime/extension-native018.log`, установка/удаление: `.runtime/installer018.log`. Frozen 0.1.7 → 0.1.8 с исходным updater 0.1.7 прошёл без повышения и с сохранением данных: `.runtime/update-7-to-8.log`. Локально 89 passed / 1 skipped, TypeScript/Ruff/format/mypy/frozen smoke прошли. CI исходного commit на момент публикации ещё выполнялся; его результат отдельно проверяется.

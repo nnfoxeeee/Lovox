@@ -327,7 +327,7 @@ def create_app(token: str | None = None, storage: Storage | None = None) -> Fast
                 "created": time.time(),
                 "favorite": False,
                 "consent": True,
-                "model": "f5-ru",
+                "model": "cosyvoice3",
                 "reference_text": reference_text.strip(),
                 **info,
             }
@@ -401,12 +401,13 @@ def create_app(token: str | None = None, storage: Storage | None = None) -> Fast
 
     def installed_voice_default(key: str) -> None:
         settings = runtime.storage.settings()
+        if key == "cosyvoice3":
+            settings.clone_engine = "cosyvoice3"
+            runtime.storage.put("settings", "main", settings.model_dump())
         if runtime.storage.get("voices", settings.default_voice):
             return
-        if key == "kokoro-ru" or settings.default_voice not in {v["id"] for v in bundles.voices()}:
-            selected = (
-                "kokoro-ru-masha" if key == "kokoro-ru" else "tiny-ru-F" if key == "tiny-voca-ru" else ""
-            )
+        if key == "cosyvoice3" or settings.default_voice not in {v["id"] for v in bundles.voices()}:
+            selected = "cosyvoice3-F" if key == "cosyvoice3" else "tiny-ru-F" if key == "tiny-voca-ru" else ""
             if selected:
                 settings.default_voice = selected
                 runtime.storage.put("settings", "main", settings.model_dump())

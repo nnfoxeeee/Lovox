@@ -88,12 +88,12 @@ class Runtime:
         reference = self.storage.get("voices", request.voice)
         if not reference and request.voice not in bundles.BUILTINS:
             raise ValueError("Этот голос удалён из каталога. Выберите русский голос или свой профиль.")
-        engine = "f5-ru" if reference else bundles.BUILTINS[request.voice][1]
+        engine = settings.clone_engine if reference else bundles.BUILTINS[request.voice][1]
         if request.start and not bundles.installed(engine):
             raise ValueError("Сначала установите выбранную модель в разделе «Модели»")
         revisions = {f["repo"]: f["revision"] for f in bundles.manifest(engine)["files"]}
-        if engine == "f5-ru" and not (reference or {}).get("reference_text", "").strip():
-            raise ValueError("Для F5 укажите точный текст записи в разделе «Мои голоса»")
+        if reference and not reference.get("reference_text", "").strip():
+            raise ValueError("Укажите точный текст записи в разделе «Мои голоса»")
         job: dict = {
             "id": uuid.uuid4().hex,
             "text": request.text,
@@ -167,7 +167,7 @@ class Runtime:
         except OSError:
             self.save(job)
 
-    def spawn(self, settings: Settings, engine: str = "kokoro-ru") -> None:
+    def spawn(self, settings: Settings, engine: str = "cosyvoice3") -> None:
         from .engines.alternative import worker_main
 
         if engine not in bundles.CATALOG:
@@ -320,11 +320,17 @@ class Runtime:
                 settings = Settings.model_validate(
                     {
                         **next_job.get("parameters", self.storage.settings().model_dump()),
-                        "clone_engine": "f5-ru",
+                        "clone_engine": "cosyvoice3",
                         "language": "ru",
                     }
                 )
                 engine = next_job.get("engine", "moss")
+                if engine not in bundles.CATALOG:
+                    next_job.update(
+                        state="error", run=False, error="Модель удалена из каталога. Выберите новый голос."
+                    )
+                    self.save(next_job)
+                    return False
                 if self.process is not None and self.worker_settings != (
                     settings.threads,
                     settings.mode,

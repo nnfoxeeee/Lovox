@@ -137,8 +137,11 @@ def test_retired_builtin_manifest_cannot_reintroduce_foreign_voices(client, monk
     assert client.get("/api/voices").json() == []
     from backend.app import bundles
 
-    monkeypatch.setattr(bundles, "installed", lambda key: key == "kokoro-ru")
-    assert [v["name"] for v in client.get("/api/voices").json()] == ["Маша · Kokoro RU", "Света · Kokoro RU"]
+    monkeypatch.setattr(bundles, "installed", lambda key: key == "cosyvoice3")
+    assert [v["name"] for v in client.get("/api/voices").json()] == [
+        "CosyVoice · женский",
+        "CosyVoice · мужской",
+    ]
     assert (
         client.post("/api/jobs", json={"text": "Привет", "voice": "Ava", "start": False}).status_code == 400
     )

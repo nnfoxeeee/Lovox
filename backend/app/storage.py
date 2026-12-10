@@ -46,13 +46,13 @@ class Storage:
 
     def settings(self) -> Settings:
         value = self.get("settings", "main") or {}
-        value["clone_engine"] = "f5-ru"
+        from .bundles import BUILTINS
+
+        value["clone_engine"] = "cosyvoice3"
         value["language"] = "ru"
-        voice = value.get("default_voice", "kokoro-ru-masha")
-        if voice not in {"kokoro-ru-masha", "kokoro-ru-sveta", "tiny-ru-F", "tiny-ru-M"} and not self.get(
-            "voices", voice
-        ):
-            value["default_voice"] = "kokoro-ru-masha"
+        voice = value.get("default_voice", "tiny-ru-F")
+        if voice not in BUILTINS and not self.get("voices", voice):
+            value["default_voice"] = "tiny-ru-F"
         return Settings.model_validate(value)
 
     def close(self) -> None:

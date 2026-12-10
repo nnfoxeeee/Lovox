@@ -6,7 +6,6 @@ import json
 import multiprocessing
 import os
 import re
-import subprocess
 import sys
 import threading
 import time
@@ -17,9 +16,6 @@ import numpy as np
 import soundfile as sf
 
 from .. import bundles
-from ..audio import ffmpeg
-from ..config import data_dir
-from ..hashing import digest
 from ..text import has_words
 
 
@@ -41,6 +37,18 @@ def pieces(text: str, limit: int) -> list[str]:
         if sentence:
             result.append(sentence)
     return [part for part in result if has_words(part)]
+
+
+def cosy_pieces(text: str) -> list[str]:
+    # Keep neighbouring short sentences together: reference-conditioned inference
+    # performs poorly when every short sentence is a separate generation.
+    merged: list[str] = []
+    for part in pieces(text, 200):
+        if merged and len(merged[-1]) + len(part) + 1 <= 200:
+            merged[-1] += " " + part
+        else:
+            merged.append(part)
+    return merged
 
 
 def tiny_runtime(folder: Path, threads: int):
@@ -71,32 +79,6 @@ def tiny_runtime(folder: Path, threads: int):
     return CpuSynthesizer(), FullStress(model_path=folder / "onnx/omograph.onnx")
 
 
-def reference_24k(source: Path) -> Path:
-    target = data_dir("cache") / ("f5-" + digest(source) + ".wav")
-    if not target.is_file():
-        subprocess.run(
-            [
-                ffmpeg(),
-                "-nostdin",
-                "-v",
-                "error",
-                "-y",
-                "-i",
-                str(source),
-                "-ar",
-                "24000",
-                "-ac",
-                "1",
-                str(target),
-            ],
-            check=True,
-            capture_output=True,
-            timeout=90,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-    return target
-
-
 def worker_main(inbox, outbox, threads: int, engine: str) -> None:
     parent = multiprocessing.parent_process()
 
@@ -117,22 +99,16 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
                 started = time.perf_counter()
                 bundles.validate(engine)
                 folder = bundles.root(engine)
-                if engine == "tiny-voca-ru":
+                if engine == "cosyvoice3":
+                    from .cosyvoice import CosyVoiceRussian
+
+                    runtime = CosyVoiceRussian(folder, threads)
+                elif engine == "tiny-voca-ru":
                     runtime, stress = tiny_runtime(folder, threads)
-                elif engine == "kokoro-ru":
-                    from .russian import KokoroRussian
-
-                    runtime = KokoroRussian(folder, threads)
-                elif engine == "f5-ru":
-                    from .russian import F5Russian
-
-                    runtime = F5Russian(folder, threads)
                 else:
                     raise ValueError("Неизвестная русская модель")
                 outbox.put({"id": key, "type": "loaded", "seconds": time.perf_counter() - started})
-            texts = pieces(
-                request["text"], 400 if engine == "tiny-voca-ru" else 120 if engine == "f5-ru" else 200
-            )
+            texts = cosy_pieces(request["text"]) if engine == "cosyvoice3" else pieces(request["text"], 400)
             if not texts:
                 raise ValueError("В тексте нет слов для озвучивания")
             folder = Path(request["output_dir"])
@@ -152,12 +128,6 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
                             speed=request.get("speech_rate", 1),
                         ).audio
                     else:
-                        if engine == "f5-ru":
-                            runtime.on_progress = lambda value, index=index, key=key, count=len(texts): (
-                                outbox.put(
-                                    {"id": key, "type": "progress", "progress": (index + value) / count}
-                                )
-                            )
                         waveform = runtime.synthesize(text, request)
                     waveform = np.asarray(waveform, dtype=np.float32)
                     if not waveform.size or not np.isfinite(waveform).all():

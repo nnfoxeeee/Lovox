@@ -8,7 +8,7 @@ from backend.app import bundles
 
 parser = argparse.ArgumentParser()
 parser.add_argument("command", choices=["download", "verify", "import"])
-parser.add_argument("--model", choices=bundles.CATALOG, default="kokoro-ru")
+parser.add_argument("--model", choices=bundles.CATALOG, default="cosyvoice3")
 parser.add_argument("--source", type=Path)
 args = parser.parse_args()
 if args.command == "download":

@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/QwenAudio/CosyVoice",
+  "revision": "074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc",
+  "license": "Apache-2.0",
+  "matcha_repository": "https://github.com/shivammehta25/Matcha-TTS",
+  "matcha_revision": "dd9105b34bf2be2230f4aa1e4769fb586a3c824e",
+  "changes": [
+    "Instantiate Qwen2 from local config, then load the full CosyVoice llm.pt checkpoint; avoid redundant base weights/download.",
+    "Single-process CPU logger decorator avoids importing Lightning training dependencies.",
+    "CPU inference loads mmap weights with assign=True; Qwen architecture skips random initialization on CPU, preserving rotary buffers to avoid redundant multi-GB allocation.",
+    "CosyVoice3 loads only inference YAML sections; omit unused training discriminator/dataset construction and pyworld/pyarrow/Lightning dependencies.",
+    "Matcha utils __init__ exports only the inference logger, avoiding training-only Hydra/Lightning imports."
+  ]
+}

@@ -8,7 +8,7 @@ from backend.app.engines.alternative import pieces
 
 def test_optional_model_not_downloaded_or_queued_implicitly(client):
     status = client.get("/api/model-bundles").json()
-    assert {row["id"] for row in status} == {"kokoro-ru", "f5-ru", "tiny-voca-ru"}
+    assert {row["id"] for row in status} == {"cosyvoice3", "tiny-voca-ru"}
     assert not any(row["installed"] for row in status)
     assert not client.app.state.runtime.maintenance
     result = client.post("/api/jobs", json={"text": "Привет", "voice": "tiny-ru-F"})
@@ -22,7 +22,7 @@ def test_clone_transcript_required_and_snapshotted(client, monkeypatch):
     runtime = client.app.state.runtime
     runtime.storage.put("voices", "personal", {"id": "personal", "name": "Мой голос"})
     settings = client.get("/api/settings").json()
-    settings["clone_engine"] = "f5-ru"
+    settings["clone_engine"] = "cosyvoice3"
     assert client.put("/api/settings", json=settings).status_code == 200
     assert client.post("/api/jobs", json={"text": "Привет", "voice": "personal"}).status_code == 400
     assert client.patch("/api/voices/personal", json={"reference_text": 1}).status_code == 400
@@ -31,9 +31,9 @@ def test_clone_transcript_required_and_snapshotted(client, monkeypatch):
         == 200
     )
     row = client.post("/api/jobs", json={"text": "Привет", "voice": "personal", "start": False}).json()
-    assert row["engine"] == "f5-ru"
+    assert row["engine"] == "cosyvoice3"
     assert row["reference_text"] == "Слова из записи."
-    assert "Misha24-10/F5-TTS_RUSSIAN" in row["model_revisions"]
+    assert "FunAudioLLM/Fun-CosyVoice3-0.5B-2512" in row["model_revisions"]
     client.patch("/api/voices/personal", json={"reference_text": "Другие слова"})
     assert runtime.jobs[row["id"]]["reference_text"] == "Слова из записи."
     tiny = client.post("/api/jobs", json={"text": "Привет", "voice": "tiny-ru-M", "start": False}).json()

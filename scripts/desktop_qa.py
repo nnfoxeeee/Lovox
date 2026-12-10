@@ -108,6 +108,13 @@ def main():
                     base_url=info["url"], headers=headers, trust_env=False, timeout=5
                 ) as client:
                     wait_for(lambda: client.get("/api/status").json()["model_loaded"])
+                wait_for(
+                    lambda: any(
+                        any("worker.py" in argument for argument in process.cmdline())
+                        for process in psutil.Process(info["pid"]).children(recursive=True)
+                    ),
+                    300,
+                )
                 # Only capture descendants owned by this isolated launcher/backend.
                 descendants = psutil.Process(child.pid).children(recursive=True)
                 process_ids.update(p.pid for p in descendants)

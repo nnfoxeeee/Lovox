@@ -36,7 +36,7 @@ def ready(runtime, message):
     job = runtime.add(
         Synthesis(
             text=message["text"],
-            voice="kokoro-ru-masha",
+            voice="cosyvoice3-F",
             start=False,
             chat_id=message["chat_id"],
             message_id=message["id"],
