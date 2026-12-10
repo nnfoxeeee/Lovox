@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Lovox",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "minimum_chrome_version": "116",
   "description": "Локальное нейросетевое озвучивание текста. Запускается только по вашему запросу.",
   "permissions": [
@@ -22,7 +22,14 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "LocalVoice"
+    "default_title": "Lovox",
+    "default_icon": "logo.png"
+  },
+  "icons": {
+    "16": "logo.png",
+    "32": "logo.png",
+    "48": "logo.png",
+    "128": "logo.png"
   },
   "commands": {
     "speak": {
@@ -50,7 +57,10 @@
       "description": "Предыдущее предложение"
     },
     "studio": {
-      "description": "Открыть веб-студию"
+      "description": "Открыть приложение Lovox"
+    },
+    "player": {
+      "description": "Открыть миниплеер на странице"
     }
   },
   "content_security_policy": {

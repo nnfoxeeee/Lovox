@@ -26,7 +26,7 @@ export class Player {
     this.audio.onerror=()=>{this.error='Не удалось воспроизвести аудио';this.playing=false;this.onChange();};
   }
   preferences(rate:number,volume:number){
-    this.audio.playbackRate=Math.max(.5,Math.min(2,rate));this.audio.volume=Math.max(0,Math.min(1,volume));
+    this.audio.defaultPlaybackRate=Math.max(.5,Math.min(2,rate));this.audio.playbackRate=this.audio.defaultPlaybackRate;this.audio.volume=Math.max(0,Math.min(1,volume));
     try{localStorage.setItem('lovox-playback',JSON.stringify({rate:this.audio.playbackRate,volume:this.audio.volume}));}catch{/* Playback remains available without storage. */}
   }
   async attach(job:Job,position=0,mode:PlaybackMode=job.parameters?.playback_mode||'streaming') {

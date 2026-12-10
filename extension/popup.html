@@ -1,1 +1,11 @@
-<!doctype html><html lang="ru"><head><meta charset="UTF-8"><link rel="stylesheet" href="style.css"><title>Lovox</title></head><body><header><strong><span style="color:#ff781f">♬</span> Lovox</strong><small id="version"></small></header><p id="status">Локальная аудиостудия</p><button class="primary" id="studio">Открыть Lovox</button><div class="row"><button id="voices">Мои голоса</button><button id="settings">Настройки</button></div><button id="update" hidden></button><div id="player" hidden><p id="current"></p><progress id="progress" value="0" max="1"></progress><div class="row"><button id="pause">Пауза</button><button id="stop">Стоп</button><button id="save">В чат ↗</button></div></div><details><summary style="margin:14px 0;cursor:pointer;color:#a1a1aa">Быстрое озвучивание</summary><textarea id="text" placeholder="Введите текст" maxlength="100000" aria-label="Текст"></textarea><label>Голос<select id="voice"><option value="">По умолчанию</option></select></label><button id="speak">Озвучить</button><label class="check"><input type="checkbox" id="miniPlayer" checked>Плеер на странице</label><button id="shortcuts">Горячие клавиши</button></details><p id="error" role="alert"></p><p style="font-size:10px;color:#a1a1aa">Без расширения Lovox работает через ярлык Windows.</p><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><link rel="stylesheet" href="style.css"><title>Lovox</title></head>
+<body class="popup">
+  <header class="popup-brand"><img src="logo.png" alt="" width="36" height="36"><strong>Lovox</strong></header>
+  <p id="status" class="app-status" role="status"><span class="status-dot"></span><span id="status-text">Проверяем приложение…</span></p>
+  <button class="primary" id="application">Открыть приложение Lovox</button>
+  <button id="shortcuts">Горячие клавиши</button>
+  <button class="quiet" id="shutdown">Завершить Lovox</button>
+  <p id="error" role="alert" hidden></p>
+  <script src="popup.js"></script>
+</body></html>
