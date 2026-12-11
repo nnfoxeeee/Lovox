@@ -8,7 +8,7 @@ const modes=[{key:'tiny_compute',name:'Готовые русские голос�
 const draft=reactive<Record<string,Choice>>({});
 for(const mode of modes)draft[mode.key]={backend:'cpu',device:0,name:'',...s.settings[mode.key]};
 const status=ref<any>({profiles:[],components:[]}),devices=reactive<Record<string,Device[]>>({}),errors=reactive<Record<string,string>>({});
-const busy=ref(false),notice=ref('');let timer:number|undefined;
+const busy=ref(false),ready=ref(false),notice=ref('');let timer:number|undefined;
 async function load(){status.value=await s.api('/api/compute');}
 function component(id:string){return status.value.components.find((row:any)=>row.id===id);}
 function componentId(backend:string){return status.value.profiles.find((row:any)=>row.id===backend)?.component||'';}
@@ -18,12 +18,12 @@ function select(mode:string,event:Event){const row=devices[draft[mode].backend]?
 async function probe(backend:string){busy.value=true;s.error='';errors[backend]='';try{const result=await s.api(`/api/compute/${backend}/probe`,'POST');devices[backend]=result.devices;errors[backend]=result.error||(!result.devices.length?'Подходящих GPU не найдено. Проверьте драйвер или выберите другой способ.':'');}catch(e){errors[backend]=String(e);}finally{busy.value=false;}}
 async function install(id:string){busy.value=true;s.error='';try{await s.api(`/api/model-bundles/${id}/download`,'POST');await load();}catch(e){s.error=String(e);}finally{busy.value=false;}}
 async function importFiles(id:string){busy.value=true;s.error='';try{const path=await s.api(`/api/model-bundles/${id}/choose-directory`,'POST');if(path.path)await s.api(`/api/model-bundles/${id}/import`,'POST',{path:path.path});await load();}catch(e){s.error=String(e);}finally{busy.value=false;}}
-async function save(){busy.value=true;s.error='';notice.value='';try{const value={...s.settings,...draft};await s.api('/api/settings','PUT',value);Object.assign(s.settings,draft);notice.value='Выбор сохранён. Он применяется к новым озвучиваниям.';}catch(e){s.error=String(e);}finally{busy.value=false;}}
-onMounted(async()=>{try{await load();}catch(e){s.error=String(e);}timer=window.setInterval(()=>load().catch(()=>{}),1500);});
+async function save(){busy.value=true;s.error='';notice.value='';try{const value={...s.settings,...JSON.parse(JSON.stringify(draft))};await s.api('/api/settings','PUT',value);Object.assign(s.settings,value);notice.value='Выбор сохранён. Он применяется к новым озвучиваниям.';}catch(e){s.error=String(e);}finally{busy.value=false;}}
+onMounted(async()=>{try{const saved=await s.api('/api/settings');for(const mode of modes)Object.assign(draft[mode.key],saved[mode.key]);await load();ready.value=true;}catch(e){s.error=String(e);}timer=window.setInterval(()=>load().catch(()=>{}),1500);});
 onUnmounted(()=>clearInterval(timer));
 </script>
 <template>
-  <section class="card form compute-panel">
+  <section v-if="ready" class="card form compute-panel">
     <h2>Вычисления</h2>
     <p>Выберите процессор или видеокарту отдельно для каждой модели. Если выбранный GPU недоступен, Lovox покажет ошибку. Переключиться на CPU можно вручную.</p>
     <div v-for="mode in modes" :key="mode.key" class="compute-mode form">

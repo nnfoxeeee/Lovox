@@ -104,3 +104,20 @@ def test_component_extraction_cannot_escape_cache(tmp_path, monkeypatch):
         compute.extract("gpu-vulkan")
     assert not (tmp_path / "escape.dll").exists()
     assert not list(cache.iterdir())
+
+
+def test_directml_cpu_only_profile_is_rejected_and_removed(tmp_path):
+    import json
+
+    from backend.app.engines.directml import verify_session
+
+    path = tmp_path / "profile.json"
+    path.write_text(json.dumps([{"args": {"provider": "CPUExecutionProvider"}}]), encoding="utf-8")
+
+    class CpuOnlySession:
+        def end_profiling(self):
+            return str(path)
+
+    with pytest.raises(ValueError, match="не выполнил"):
+        verify_session(CpuOnlySession())
+    assert not path.exists()

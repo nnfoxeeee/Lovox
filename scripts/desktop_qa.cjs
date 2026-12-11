@@ -51,7 +51,9 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
     await compute.getByText('Выбор сохранён. Он применяется к новым озвучиваниям.',{exact:true}).waitFor();
     await page.reload();await page.waitForSelector('textarea');
     await page.getByRole('button',{name:'Настройки',exact:true}).first().click();
-    if(await page.getByRole('combobox',{name:'CosyVoice 3 · свой голос — способ вычислений',exact:true}).inputValue()!=='vulkan')throw Error('GPU selection did not persist');
+    const saved=page.getByRole('combobox',{name:'CosyVoice 3 · свой голос — способ вычислений',exact:true});
+    await saved.waitFor();
+    if(await saved.inputValue()!=='vulkan')throw Error('GPU selection did not persist: '+await saved.inputValue());
   }
   await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   await page.screenshot({path:process.argv[4]});
