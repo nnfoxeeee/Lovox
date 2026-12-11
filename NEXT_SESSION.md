@@ -1,5 +1,13 @@
 # Следующая сессия
 
+## Завершение 0.1.9 — опубликовано 11 декабря
+
+Обычный latest [релиз 0.1.9](https://github.com/nnfoxeeee/Lovox/releases/tag/v0.1.9) опубликован: draft=false, prerelease=false, 8 активов с подтверждёнными серверными SHA-256, включая EXE и дополнительный CosyVoice CPU ZIP. Tag/source `d4efb79c10612ed80d2b6f6584172973acbe4470`; CI этого commit зелёный. Продуктовый код собран из d63764d; следующая правка добавила результаты приёмки и исправила только QA. История ожидания draft ниже относится к состоянию ДО завершения публикации.
+
+Большой компонент первоначально получил HTTP 408 при прямой загрузке http.client. Повторная загрузка через curl/Schannel завершилась успешно; ключ передавался только через stdin config, не argv/логи. При изменении target_commitish GitHub переименовал draft в untagged; восстановлены вместе tag_name=v0.1.9 и target_commitish. Проверка публикации/активов — `.runtime/published-lovox019.json`, окончательный uploader — `.tools/finish_cosy_upload019.py`. Опубликованные бинарники не заменять.
+
+Проверенные веса уже установлены в пользовательскую папку `models/cosyvoice3`, все SHA-256 перепроверены. Runtime заранее распакован в пользовательский `cache/cosyvoice-runtime-23dea4226619f6d1`. Повторная загрузка пользователю не нужна: после обновления приложения выбрать CosyVoice в чате. Само пользовательское приложение принудительно не обновлялось/не закрывалось. Личные образцы, чаты и старые аудиозаписи сохранены. F5/Kokoro отсутствуют в новом каталоге и коде инференса.
+
 ## CosyVoice 3 / удаление F5 — 0.1.9 в работе
 
 Финальная приёмка завершена. Product-code commit `d63764dde8f31ff1538a0f95bf8717757ec64a50`, CI зелёный. `.runtime/cosy-frozen-e2e019.json`: реальный frozen Host/backend/CosyVoice, профиль на синтетическом образце, WAV/MP3, cancel_stops_all_inference_processes, restart/replay без модели, full_delete и all_processes_exited=true. `.runtime/cosy-desktop019.log`: настоящий WebView2, оба голоса/каталог/настройки без F5/Kokoro, закрытие с активной CosyVoice и завершение всего дерева. `.runtime/installer019.log` и `.runtime/update-8-to-9.log` прошли. 95 passed / 1 skipped; TypeScript обеих частей, Ruff/format/mypy и player QA прошли. EXE/portable/update/extension/runtime ZIP упакованы, подпись/SHA/лицензии и отсутствие русской legacy engine в frozen PYZ проверены.
