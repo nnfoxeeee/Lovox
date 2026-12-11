@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import json
 import multiprocessing
 import os
@@ -15,7 +16,8 @@ from typing import Any
 import numpy as np
 import soundfile as sf
 
-from .. import bundles
+from .. import bundles, compute
+from ..schemas import ComputeChoice
 from ..text import has_words
 
 
@@ -51,8 +53,18 @@ def cosy_pieces(text: str) -> list[str]:
     return merged
 
 
-def tiny_runtime(folder: Path, threads: int):
-    import onnxruntime as ort
+def tiny_runtime(folder: Path, threads: int, selected: ComputeChoice | None = None):
+    selected = selected or ComputeChoice()
+    if selected.backend == "directml":
+        from . import directml
+        from .native_cosy import ensure_selected
+
+        ort = directml.load(compute.extract("gpu-directml"))
+        ensure_selected(directml.adapters(), selected)
+        directml.verify_device(ort, selected.device)
+    else:
+        ort = importlib.import_module("onnxruntime")
+        ort.disable_telemetry_events()
     from tiny_voca_ru.frontend import SYMBOLS, FullStress
     from tiny_voca_ru.infer import OnnxSynthesizer
 
@@ -71,15 +83,23 @@ def tiny_runtime(folder: Path, threads: int):
             options = ort.SessionOptions()
             options.intra_op_num_threads = threads
             options.inter_op_num_threads = 1
-            self.session = ort.InferenceSession(
-                str(folder / "onnx/model.onnx"), options, providers=["CPUExecutionProvider"]
-            )
+            providers: list = ["CPUExecutionProvider"]
+            if selected.backend == "directml":
+                options = directml.session_options(ort, threads)
+                directml.profile(options)
+                providers = [("DmlExecutionProvider", {"device_id": selected.device}), "CPUExecutionProvider"]
+            self.session = ort.InferenceSession(str(folder / "onnx/model.onnx"), options, providers=providers)
+            self.session.disable_fallback()
+            if selected.backend == "directml" and "DmlExecutionProvider" not in self.session.get_providers():
+                raise ValueError("Не удалось применить DirectML; CPU автоматически не используется")
+            self.compute_info = selected.model_dump()
+            self.compute_verified = selected.backend == "cpu"
             self._input_names = {item.name for item in self.session.get_inputs()}
 
     return CpuSynthesizer(), FullStress(model_path=folder / "onnx/omograph.onnx")
 
 
-def worker_main(inbox, outbox, threads: int, engine: str) -> None:
+def worker_main(inbox, outbox, threads: int, engine: str, selected_value: dict | None = None) -> None:
     parent = multiprocessing.parent_process()
 
     def watch_parent():
@@ -89,6 +109,7 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
             time.sleep(1)
 
     threading.Thread(target=watch_parent, daemon=True).start()
+    selected = ComputeChoice.model_validate(selected_value or {})
     runtime: Any = None
     stress = None
     while request := inbox.get():
@@ -97,17 +118,29 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
             if runtime is None:
                 outbox.put({"id": key, "type": "loading"})
                 started = time.perf_counter()
-                bundles.validate(engine)
-                folder = bundles.root(engine)
-                if engine == "cosyvoice3":
+                compute.require(engine, selected)
+                bundles.validate(compute.model_key(engine, selected))
+                folder = bundles.root(compute.model_key(engine, selected))
+                if engine == "cosyvoice3" and selected.backend != "cpu":
+                    from .native_cosy import NativeCosy
+
+                    runtime = NativeCosy(threads, selected)
+                elif engine == "cosyvoice3":
                     from .cosyvoice import CosyVoiceRussian
 
                     runtime = CosyVoiceRussian(folder, threads)
                 elif engine == "tiny-voca-ru":
-                    runtime, stress = tiny_runtime(folder, threads)
+                    runtime, stress = tiny_runtime(folder, threads, selected)
                 else:
                     raise ValueError("Неизвестная русская модель")
-                outbox.put({"id": key, "type": "loaded", "seconds": time.perf_counter() - started})
+                outbox.put(
+                    {
+                        "id": key,
+                        "type": "loaded",
+                        "seconds": time.perf_counter() - started,
+                        "compute": getattr(runtime, "compute_info", selected.model_dump()),
+                    }
+                )
             texts = cosy_pieces(request["text"]) if engine == "cosyvoice3" else pieces(request["text"], 400)
             if not texts:
                 raise ValueError("В тексте нет слов для озвучивания")
@@ -129,6 +162,11 @@ def worker_main(inbox, outbox, threads: int, engine: str) -> None:
                         ).audio
                     else:
                         waveform = runtime.synthesize(text, request)
+                    if engine == "tiny-voca-ru" and not runtime.compute_verified:
+                        from .directml import verify_session
+
+                        verify_session(runtime.session)
+                        runtime.compute_verified = True
                     waveform = np.asarray(waveform, dtype=np.float32)
                     if not waveform.size or not np.isfinite(waveform).all():
                         raise ValueError("Нейросеть вернула пустое или повреждённое аудио")

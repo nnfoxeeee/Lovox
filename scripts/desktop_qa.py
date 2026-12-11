@@ -32,6 +32,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--frozen", action="store_true")
     parser.add_argument("--unresponsive", action="store_true")
+    parser.add_argument("--gpu", action="store_true")
     parser.add_argument("--models", type=Path, required=True)
     parser.add_argument("--node", type=Path, required=True)
     parser.add_argument("--playwright", type=Path, required=True)
@@ -42,6 +43,8 @@ def main():
     tag = "frozen" if args.frozen else "source"
     if args.unresponsive:
         tag += "-unresponsive"
+    if args.gpu:
+        tag += "-gpu"
     report_path = ROOT / "docs" / f"desktop-{tag}-qa.json"
     process_ids = set()
     with tempfile.TemporaryDirectory(prefix="lovox-native-qa-", ignore_cleanup_errors=True) as temporary:
@@ -51,6 +54,7 @@ def main():
             "LOCALVOICE_MODELS": str(args.models.resolve()),
             "LOCALVOICE_DESKTOP_QA_PORT": str(port),
             "LOCALVOICE_PLAYWRIGHT": str(args.playwright.resolve()),
+            "LOCALVOICE_QA_GPU": "1" if args.gpu else "",
         }
         env.pop("LOCALVOICE_BROWSER_COMMAND", None)
         logfile = ROOT / ".runtime" / f"desktop-{tag}-qa.log"
@@ -101,20 +105,35 @@ def main():
                     capture_output=True,
                     text=True,
                     encoding="utf-8",
-                    timeout=60,
+                    timeout=180 if args.gpu else 60,
                 )
                 assert result.returncode == 0, result.stderr
                 with httpx.Client(
                     base_url=info["url"], headers=headers, trust_env=False, timeout=5
                 ) as client:
                     wait_for(lambda: client.get("/api/status").json()["model_loaded"])
-                wait_for(
-                    lambda: any(
-                        any("worker.py" in argument for argument in process.cmdline())
-                        for process in psutil.Process(info["pid"]).children(recursive=True)
-                    ),
-                    300,
-                )
+                if args.gpu:
+                    with httpx.Client(
+                        base_url=info["url"], headers=headers, trust_env=False, timeout=5
+                    ) as client:
+                        wait_for(
+                            lambda: (
+                                client.get("/api/diagnostics")
+                                .json()["metrics"]
+                                .get("compute", {})
+                                .get("backend")
+                                == "vulkan"
+                            ),
+                            120,
+                        )
+                else:
+                    wait_for(
+                        lambda: any(
+                            any("worker.py" in argument for argument in process.cmdline())
+                            for process in psutil.Process(info["pid"]).children(recursive=True)
+                        ),
+                        300,
+                    )
                 # Only capture descendants owned by this isolated launcher/backend.
                 descendants = psutil.Process(child.pid).children(recursive=True)
                 process_ids.update(p.pid for p in descendants)
@@ -158,6 +177,7 @@ def main():
                     "all_owned_processes_exited": True,
                     "frozen": args.frozen,
                     "unresponsive_backend": args.unresponsive,
+                    "gpu": args.gpu,
                 }
                 report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
                 print(json.dumps(report, indent=2))

@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import audio_component, bundles
+from . import audio_component, bundles, compute
 from .audio import convert, ffmpeg
 from .config import BRAND, RESOURCE, VERSION, atomic_json, data_dir, home
 from .lifecycle import Runtime
@@ -184,8 +184,10 @@ def create_app(token: str | None = None, storage: Storage | None = None) -> Fast
             return runtime.add(Synthesis(text=item["text"], voice=item["voice"]))
         if item.get("engine") not in bundles.CATALOG:
             raise HTTPException(400, "Эта модель удалена. Выберите русский голос и создайте новую запись.")
-        if not bundles.installed(item["engine"]):
-            raise HTTPException(400, "Сначала установите выбранную модель")
+        saved = Settings.model_validate(
+            {**item.get("parameters", {}), "clone_engine": "cosyvoice3", "language": "ru"}
+        )
+        compute.require(item["engine"], compute.choice(saved, item["engine"]))
         item["run"] = True
         return item
 
@@ -380,7 +382,7 @@ def create_app(token: str | None = None, storage: Storage | None = None) -> Fast
     @app.get("/api/models")
     async def model_status():
         return {
-            "installed": any(bundles.installed(key) for key in bundles.CATALOG),
+            "installed": any(bundles.installed(key) for key in (*bundles.CATALOG, "cosyvoice3-native")),
             "loaded": runtime.process is not None,
             "progress": runtime.model_progress,
         }
@@ -425,6 +427,37 @@ def create_app(token: str | None = None, storage: Storage | None = None) -> Fast
             }
             for key in bundles.CATALOG
         ]
+
+    @app.get("/api/compute")
+    async def compute_status():
+        return {
+            "profiles": [
+                {"id": key, "component": value[0], "name": value[1]}
+                for key, value in compute.PROFILES.items()
+            ],
+            "components": [
+                {
+                    "id": key,
+                    "installed": bundles.installed(key),
+                    "size": sum(f["size"] for f in bundles.manifest(key)["files"]),
+                    "progress": runtime.bundle_progress.get(key, {}),
+                }
+                for key in compute.COMPONENTS
+            ],
+        }
+
+    @app.post("/api/compute/{backend}/probe")
+    async def probe_compute(backend: str):
+        if backend not in compute.PROFILES:
+            raise HTTPException(400, "Неизвестный способ вычислений")
+        if runtime.maintenance or runtime.active or runtime.stopping:
+            raise HTTPException(409, "Сначала завершите текущую операцию")
+        runtime.stop_worker()
+        runtime.maintenance = True
+        try:
+            return await asyncio.to_thread(compute.probe, runtime, backend)
+        finally:
+            runtime.maintenance = False
 
     @app.post("/api/model-bundles/{key}/download")
     async def download_bundle(key: str):

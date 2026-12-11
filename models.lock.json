@@ -155,5 +155,99 @@
         "sha256": "23dea4226619f6d1d11fce20c76a71bdea35d934f626f13aceffcc3fccdbb398"
       }
     ]
+  },
+  "gpu-vulkan": {
+    "name": "gpu-vulkan",
+    "license": "Apache-2.0; Microsoft Visual C++ Runtime; NVIDIA CUDA (CUDA packages only)",
+    "files": [
+      {
+        "path": "runtime.zip",
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-lib-windows-x64-vulkan-portable.zip",
+        "repo": "0xShug0/audio.cpp",
+        "revision": "423d43fc58b0ba993bbf23348b1bf2176c6f9c26",
+        "size": 36700977,
+        "sha256": "8014ba299eb6215f80b34846f598fc3df3dc747643ac3e2a78369dae18fc0359"
+      }
+    ]
+  },
+  "gpu-cuda12": {
+    "name": "gpu-cuda12",
+    "license": "Apache-2.0; Microsoft Visual C++ Runtime; NVIDIA CUDA (CUDA packages only)",
+    "files": [
+      {
+        "path": "runtime.zip",
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-lib-windows-x64-cuda12.4.zip",
+        "repo": "0xShug0/audio.cpp",
+        "revision": "423d43fc58b0ba993bbf23348b1bf2176c6f9c26",
+        "size": 461120334,
+        "sha256": "104b460cd6eb358ac887f7cc788ce7d92273a6ba66308f7514dd99e2f6e685ad"
+      },
+      {
+        "path": "dependencies.zip",
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-cudart-windows-x64-cuda12.4.zip",
+        "repo": "0xShug0/audio.cpp",
+        "revision": "423d43fc58b0ba993bbf23348b1bf2176c6f9c26",
+        "size": 607273675,
+        "sha256": "b40bf8279d8bcbe2547eafa8eb0c8acbb9b4d281c002e0a6abbf3daadeeaf08e"
+      }
+    ]
+  },
+  "gpu-cuda13": {
+    "name": "gpu-cuda13",
+    "license": "Apache-2.0; Microsoft Visual C++ Runtime; NVIDIA CUDA (CUDA packages only)",
+    "files": [
+      {
+        "path": "runtime.zip",
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-lib-windows-x64-cuda13.3.zip",
+        "repo": "0xShug0/audio.cpp",
+        "revision": "423d43fc58b0ba993bbf23348b1bf2176c6f9c26",
+        "size": 265823792,
+        "sha256": "94e95e8c8487077ef7d91d128759b044982e7296ed9b28019beb1c911aed2b9f"
+      },
+      {
+        "path": "dependencies.zip",
+        "url": "https://github.com/0xShug0/audio.cpp/releases/download/v0.9.8/audio-v0.9.8-cudart-windows-x64-cuda13.3.zip",
+        "repo": "0xShug0/audio.cpp",
+        "revision": "423d43fc58b0ba993bbf23348b1bf2176c6f9c26",
+        "size": 575457454,
+        "sha256": "fafd520e0c8b8183fe7fe7788cda21f4ae0afe011f0f939b2a846f8dd190c09d"
+      }
+    ]
+  },
+  "gpu-directml": {
+    "name": "DirectML",
+    "license": "MIT; Microsoft DirectML",
+    "files": [
+      {
+        "path": "onnxruntime_directml-1.24.4-cp312-cp312-win_amd64.whl",
+        "url": "https://files.pythonhosted.org/packages/88/ea/33814eb0ec96775eda4c1d30b0d86e91d7d2cd0d84c66d3915aef0e06fa3/onnxruntime_directml-1.24.4-cp312-cp312-win_amd64.whl",
+        "repo": "microsoft/onnxruntime",
+        "revision": "v1.24.4",
+        "size": 25111930,
+        "sha256": "f2ecb68b7b7b259d2ef3112ae760149f9b5a1e7c0fbb73d539da6250a648a614"
+      }
+    ]
+  },
+  "cosyvoice3-native": {
+    "name": "CosyVoice 3 · GPU (Q8)",
+    "license": "Apache-2.0",
+    "files": [
+      {
+        "path": "cosyvoice3-q8_0.gguf",
+        "remote": "CosyVoice3-GGUF/cosyvoice3-q8_0.gguf",
+        "repo": "audio-cpp/audio.cpp-gguf",
+        "revision": "d10b30545a7488e023baf7e34833c26a431734d7",
+        "size": 2257658336,
+        "sha256": "d13bd731ead92d6d514d5749d9b59ea1b3ae735569fa46978250caaf5c983133"
+      },
+      {
+        "path": "Lovox-CosyVoice3-Prompts.zip",
+        "url": "https://github.com/nnfoxeeee/Lovox/releases/download/v0.2.0/Lovox-CosyVoice3-Prompts.zip",
+        "repo": "nnfoxeeee/Lovox",
+        "revision": "v0.2.0",
+        "size": 634665,
+        "sha256": "c442d1e698633358ef47c4cddef9d3b9a91214662a7906cb090dc3269e468a8d"
+      }
+    ]
   }
 }

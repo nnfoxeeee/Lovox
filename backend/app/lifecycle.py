@@ -12,7 +12,7 @@ from multiprocessing.queues import Queue
 
 import psutil
 
-from . import bundles
+from . import bundles, compute
 from .chats import Chats, generation_dir, identifier
 from .config import data_dir
 from .schemas import Settings, State, Synthesis
@@ -59,7 +59,8 @@ class Runtime:
         self.created = time.monotonic()
         self.tickets: dict[str, dict] = {}
         self.last_cleanup = time.monotonic()
-        self.worker_settings: tuple[int, str, str] | None = None
+        self.worker_settings: tuple | None = None
+        self.compute_process: BaseProcess | None = None
         self.bundle_progress: dict[str, dict] = {}
 
     def session(self) -> str:
@@ -89,9 +90,12 @@ class Runtime:
         if not reference and request.voice not in bundles.BUILTINS:
             raise ValueError("Этот голос удалён из каталога. Выберите русский голос или свой профиль.")
         engine = settings.clone_engine if reference else bundles.BUILTINS[request.voice][1]
-        if request.start and not bundles.installed(engine):
-            raise ValueError("Сначала установите выбранную модель в разделе «Модели»")
-        revisions = {f["repo"]: f["revision"] for f in bundles.manifest(engine)["files"]}
+        selected = compute.choice(settings, engine)
+        if request.start:
+            compute.require(engine, selected)
+        revisions = {
+            f["repo"]: f["revision"] for f in bundles.manifest(compute.model_key(engine, selected))["files"]
+        }
         if reference and not reference.get("reference_text", "").strip():
             raise ValueError("Укажите точный текст записи в разделе «Мои голоса»")
         job: dict = {
@@ -179,10 +183,17 @@ class Runtime:
         if settings.mode == "economy":
             threads = min(threads, 2)
         self.process = context.Process(
-            target=worker_main, args=(self.inbox, self.outbox, threads, engine), daemon=True
+            target=worker_main,
+            args=(self.inbox, self.outbox, threads, engine, compute.choice(settings, engine).model_dump()),
+            daemon=True,
         )
         self.process.start()
-        self.worker_settings = (settings.threads, settings.mode, engine)
+        self.worker_settings = self.worker_key(settings, engine)
+
+    @staticmethod
+    def worker_key(settings: Settings, engine: str) -> tuple:
+        selected = compute.choice(settings, engine)
+        return (settings.threads, settings.mode, engine, selected.backend, selected.device, selected.name)
 
     def stop_worker(self) -> None:
         if self.process:
@@ -274,6 +285,8 @@ class Runtime:
                     job["state"] = "loading"
                 elif kind == "loaded":
                     self.metrics["model_load_seconds"] = event["seconds"]
+                    self.metrics["compute"] = event.get("compute", {"backend": "cpu"})
+                    job["compute"] = self.metrics["compute"]
                     job["state"] = "generating"
                     self.state = State.GENERATING
                 elif kind == "progress":
@@ -301,9 +314,11 @@ class Runtime:
                 self.save(job)
         if self.process and not self.process.is_alive() and self.active:
             job = self.jobs[self.active]
-            job.update(
-                state="error", error="Процесс синтеза завершился. Проверьте модель и доступную память."
-            )
+            message = "Процесс синтеза завершился. Проверьте модель и доступную память."
+            selected = compute.choice(Settings.model_validate(job.get("parameters", {})), job["engine"])
+            if selected.backend != "cpu":
+                message = "Процесс GPU завершился. Проверьте драйвер и свободную память видеокарты. Можно вручную выбрать CPU в настройках."
+            job.update(state="error", error=message)
             self.save(job)
             self.active = None
             self.stop_worker()
@@ -331,11 +346,7 @@ class Runtime:
                     )
                     self.save(next_job)
                     return False
-                if self.process is not None and self.worker_settings != (
-                    settings.threads,
-                    settings.mode,
-                    engine,
-                ):
+                if self.process is not None and self.worker_settings != self.worker_key(settings, engine):
                     self.stop_worker()
                 if self.process is None:
                     self.spawn(settings, engine)
@@ -371,6 +382,10 @@ class Runtime:
 
     def close(self) -> None:
         self.state = State.SHUTTING_DOWN
+        self.stopping = True
+        if self.compute_process and self.compute_process.pid and self.compute_process.is_alive():
+            self.compute_process.terminate()
+            self.compute_process.join(timeout=5)
         self.stop_worker()
         for job in self.jobs.values():
             if job["state"] in {"loading", "generating"}:

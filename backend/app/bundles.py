@@ -1,4 +1,4 @@
-"""Optional, immutable CPU model bundles. Downloads require an explicit API action."""
+"""Optional immutable models and compute components. Downloads require an explicit action."""
 
 from __future__ import annotations
 
@@ -139,5 +139,5 @@ def voices() -> list[dict]:
     return [
         {"id": key, "name": name, "builtin": True, "engine": engine}
         for key, (name, engine) in BUILTINS.items()
-        if installed(engine)
+        if installed(engine) or (engine == "cosyvoice3" and installed("cosyvoice3-native"))
     ]

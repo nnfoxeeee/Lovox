@@ -38,6 +38,21 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
   await page.getByRole('button',{name:'Настройки',exact:true}).last().click();
   await page.getByText('Персональные голоса озвучиваются CosyVoice 3.',{exact:false}).waitFor();
   if(await page.getByRole('option',{name:/F5|Kokoro/}).count())throw Error('Retired clone engine still offered');
+  if(process.env.LOCALVOICE_QA_GPU){
+    const compute=page.locator('.compute-panel');
+    for(const [name,backend] of [['Готовые русские голоса · tiny-voca','directml'],['CosyVoice 3 · свой голос','vulkan']]){
+      await compute.getByRole('combobox',{name:name+' — способ вычислений',exact:true}).selectOption(backend);
+      const mode=compute.locator('.compute-mode').filter({has:page.getByRole('heading',{name,exact:true})});
+      await mode.getByRole('button',{name:'Найти видеокарты',exact:true}).click();
+      await mode.getByRole('option',{name:/#0 · AMD Radeon/}).waitFor({state:'attached',timeout:90000});
+      await mode.getByRole('combobox',{name:name+' — видеокарта',exact:true}).selectOption('0');
+    }
+    await compute.getByRole('button',{name:'Сохранить выбор CPU / GPU',exact:true}).click();
+    await compute.getByText('Выбор сохранён. Он применяется к новым озвучиваниям.',{exact:true}).waitFor();
+    await page.reload();await page.waitForSelector('textarea');
+    await page.getByRole('button',{name:'Настройки',exact:true}).first().click();
+    if(await page.getByRole('combobox',{name:'CosyVoice 3 · свой голос — способ вычислений',exact:true}).inputValue()!=='vulkan')throw Error('GPU selection did not persist');
+  }
   await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   await page.screenshot({path:process.argv[4]});
   const result=await page.evaluate(async()=>{
@@ -52,7 +67,7 @@ const {chromium}=require(process.env.LOCALVOICE_PLAYWRIGHT||'playwright');
     return {chatCreated:true};
   });
   if(errors.length)throw Error(errors.join('\n'));
-  console.log(JSON.stringify({...result,speechRatePersisted:true,russianCatalogOnly:true,cosyvoiceVoicesVisible:true,f5AndKokoroRemoved:true,playbackModePersisted:true,modelSettingsVisible:true,offlineImportUi:!!process.argv[5],pageErrors:errors}));
+  console.log(JSON.stringify({...result,gpuChoicePersisted:!!process.env.LOCALVOICE_QA_GPU,speechRatePersisted:true,russianCatalogOnly:true,cosyvoiceVoicesVisible:true,f5AndKokoroRemoved:true,playbackModePersisted:true,modelSettingsVisible:true,offlineImportUi:!!process.argv[5],pageErrors:errors}));
   // Drop the QA transport without sending Browser.close to embedded WebView2.
   process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

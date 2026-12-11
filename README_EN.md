@@ -30,6 +30,12 @@ Requires 64-bit Windows 10 or 11. If the app does not open, install [Microsoft E
 
 Models are downloaded separately from the installer. CosyVoice is slow on CPU and uses more memory; choose tiny-voca for quick readings.
 
+## CPU and GPU
+
+Open **Settings → Compute** to choose a device separately for each model. tiny-voca supports CPU or DirectML (DirectX 12 GPUs). CosyVoice 3 supports CPU, Vulkan (AMD/Intel/NVIDIA) or CUDA (NVIDIA).
+
+Download the selected component, scan for GPUs, choose your card and save. CosyVoice also needs the separate Q8 GPU weights. Performance depends on your hardware; integrated graphics may be slower than CPU. GPU failures show an error. You can switch to CPU manually.
+
 ## Add a voice
 
 Open My Voices, upload or record 3–30 seconds of speech, and enter the exact transcript. Save the profile and select it in a chat. CosyVoice 3 must be installed.

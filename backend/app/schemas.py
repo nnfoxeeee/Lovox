@@ -1,7 +1,7 @@
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class State(StrEnum):
@@ -23,6 +23,20 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class ComputeChoice(Strict):
+    backend: Literal["cpu", "vulkan", "cuda12", "cuda13", "directml"] = "cpu"
+    device: int = Field(default=0, ge=0, le=31)
+    name: str = Field(default="", max_length=256)
+
+    @model_validator(mode="after")
+    def selected_device(self):
+        if self.backend == "cpu":
+            self.device, self.name = 0, ""
+        elif not self.name:
+            raise ValueError("Выберите видеокарту из списка устройств")
+        return self
+
+
 class Settings(Strict):
     autoplay: bool = True
     playback_mode: Literal["streaming", "after_generation"] = "streaming"
@@ -33,6 +47,8 @@ class Settings(Strict):
     transfer_autosend: bool = False
     save_site_readings: bool = False
     threads: int = Field(default=2, ge=1, le=64)
+    cosy_compute: ComputeChoice = Field(default_factory=ComputeChoice)
+    tiny_compute: ComputeChoice = Field(default_factory=ComputeChoice)
     mode: Literal["economy", "balanced", "performance"] = "balanced"
     history: bool = True
     skip_links: bool = True
@@ -44,6 +60,14 @@ class Settings(Strict):
     personal_voice: str = ""
     clone_engine: Literal["cosyvoice3"] = "cosyvoice3"
     cache_mb: int = Field(default=512, ge=16, le=8192)
+
+    @model_validator(mode="after")
+    def supported_compute(self):
+        if self.cosy_compute.backend == "directml":
+            raise ValueError("Для CosyVoice выберите CPU, Vulkan или CUDA")
+        if self.tiny_compute.backend not in {"cpu", "directml"}:
+            raise ValueError("Для tiny-voca выберите CPU или DirectML")
+        return self
 
 
 class Synthesis(Strict):

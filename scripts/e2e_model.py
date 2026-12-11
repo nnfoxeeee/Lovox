@@ -31,6 +31,9 @@ parser.add_argument("--timeout", type=int, default=180)
 parser.add_argument("--text", default="Доброе утро! Это настоящая локальная речь.")
 parser.add_argument("--report", type=Path)
 parser.add_argument("--speech-rate", type=float, default=1)
+parser.add_argument("--backend", choices=["cpu", "vulkan", "cuda12", "cuda13", "directml"], default="cpu")
+parser.add_argument("--device", type=int, default=0)
+parser.add_argument("--device-name", default="")
 parser.add_argument("--runtime-cache", type=Path, help="Use an already verified unpacked component for QA")
 args = parser.parse_args()
 models = args.models.resolve() if args.models else data_dir("models")
@@ -93,7 +96,16 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-", ignore_cleanup_errors
             settings = client.get("/api/settings").json()
             settings["clone_engine"] = "cosyvoice3"
             settings["speech_rate"] = args.speech_rate
+            compute_key = "cosy_compute" if args.engine == "cosyvoice3" else "tiny_compute"
+            settings[compute_key] = {"backend": args.backend, "device": args.device, "name": args.device_name}
             assert client.put("/api/settings", json=settings).status_code == 200
+            if args.backend != "cpu":
+                probe = client.post(f"/api/compute/{args.backend}/probe", timeout=90)
+                assert probe.status_code == 200, probe.text
+                assert any(
+                    d["device"] == args.device and d["name"] == args.device_name and not d.get("error")
+                    for d in probe.json()["devices"]
+                ), probe.json()
             if args.reference:
                 with args.reference.open("rb") as reference:
                     profile = client.post(
@@ -128,8 +140,13 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-", ignore_cleanup_errors
             mp3 = client.get(f"/api/export/{row['id']}/mp3")
             assert mp3.status_code == 200 and len(mp3.content) > 1000
             metrics = client.get("/api/diagnostics").json()["metrics"]
+            assert metrics["compute"]["backend"] == args.backend, metrics
+            if args.backend != "cpu":
+                assert metrics["compute"]["device"] == args.device
+                assert metrics["compute"]["name"] == args.device_name
             report = {
                 "model": row.get("model"),
+                "compute": row.get("compute"),
                 "speech_rate": row["parameters"]["speech_rate"],
                 "chunks": len(row["chunks"]),
                 "voice": voice,
@@ -139,7 +156,7 @@ with tempfile.TemporaryDirectory(prefix="localvoice-e2e-", ignore_cleanup_errors
                 "wav_bytes": len(audio.content),
                 "mp3_bytes": len(mp3.content),
             }
-            if args.engine == "cosyvoice3":
+            if args.engine == "cosyvoice3" or args.backend != "cpu":
                 pending = client.post("/api/jobs", json={"text": args.text * 3, "voice": voice}).json()
                 for _ in range(100):
                     state = client.get(f"/api/jobs/{pending['id']}").json()["state"]
