@@ -9,7 +9,7 @@
     "check": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "lucide-vue-next": "0.511.0",
+    "lucide-vue-next": "1.0.0",
     "pinia": "3.0.3",
     "vue": "3.5.47"
   },
