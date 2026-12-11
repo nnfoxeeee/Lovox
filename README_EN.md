@@ -1,13 +1,47 @@
 # Lovox
 
-Local Russian neural speech synthesis in a native Windows pywebview/WebView2 window. CosyVoice 3 provides reference-based voices and cloning, tiny-voca-ru offers fast Russian F/M voices. All inference runs on CPU in managed workers. Closing the window stops the runtime and owned WebView2 processes.
+A Windows app for reading Russian text aloud. Choose a preset voice or add a voice from an audio sample. Speech generation works offline once the models are downloaded.
 
-Install weights explicitly in Settings → Models or import a pinned local bundle. Weights and personal audio are never included in Git or installers. CosyVoice needs an authorized recording and its exact transcript; CPU inference is slow. The chat preserves history and supports chunk playback or waiting for the complete recording.
+**[Download the installer](https://github.com/nnfoxeeee/Lovox/releases/latest/download/LocalVoice-Setup-x64.exe)** · [All releases](https://github.com/nnfoxeeee/Lovox/releases) · [Русский](README.md)
 
-Windows 10/11 x64, WebView2 Runtime and .NET Framework 4.6.2+ are required. The installer includes the optional unpacked Chrome/Edge extension and local Developer Mode instructions. Technical LocalVoice filenames, Native Host ID and data directory remain compatible with existing installations.
+![Lovox interface](docs/screenshots/studio.png)
 
-See the [Russian README](README.md) for setup/build commands, [current status](DEVELOPMENT_STATUS.md), [release procedure](docs/RELEASING.md), and [licenses](THIRD_PARTY_NOTICES.md). Repository: [nnfoxeeee/Lovox](https://github.com/nnfoxeeee/Lovox).
+## Features
 
-CosyVoice 3 replaces Kokoro in the catalog. Download its pinned weights and optional Windows CPU runtime from Models. Two voices use synthetic tiny-voca reference prompts; personal profiles use an authorized 3–30 s recording and its exact transcript. Generation is local, with no paid API or text uploads. CPU inference may be much slower than playback. Existing audio/history is preserved.
+- Read text with preset or reference-based voices.
+- Keep recordings and history in chats.
+- Adjust narration speed and download audio.
+- Read selected text in Chrome and Edge with the browser extension.
 
-F5 has been removed from the catalog and runtime. Existing profiles and audio are preserved.
+## Getting started
+
+1. Install and open Lovox.
+2. Download a model in Settings → Models.
+3. Choose a voice, enter your text, and start generation.
+
+Requires 64-bit Windows 10 or 11. If the app does not open, install [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+## Models
+
+| Model | Use |
+| --- | --- |
+| tiny-voca-ru | Fast Russian speech with female and male preset voices. |
+| CosyVoice 3 | Reference-based speech. Includes two voices to try. |
+
+Models are downloaded separately from the installer. CosyVoice is slow on CPU and uses more memory; choose tiny-voca for quick readings.
+
+## Add a voice
+
+Open My Voices, upload or record 3–30 seconds of speech, and enter the exact transcript. Save the profile and select it in a chat. CosyVoice 3 must be installed.
+
+## Browser extension
+
+The Chrome and Edge extension reads selected text, adds it to the queue, and provides a player on the page.
+
+The installer includes the extension files and setup instructions. Connect it separately; Lovox also works without it.
+
+## Updates
+
+Lovox shows an update prompt when a new release is available. You can also check from Settings. Chats, models, and voice profiles are preserved.
+
+[Apache 2.0 license](LICENSE)
