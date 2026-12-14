@@ -9,6 +9,6 @@
   "devDependencies": {
     "typescript": "5.8.3",
     "esbuild": "0.25.5",
-    "@types/chrome": "0.0.326"
+    "@types/chrome": "0.3.10"
   }
 }
