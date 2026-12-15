@@ -7,7 +7,6 @@
 
 <p align="center">
   <a href="docs/media/lovox-demo.mp4"><img src="docs/assets/lovox-demo.gif" alt="Демонстрация Lovox: ввод текста, выбор голоса, озвучка и миниплеер расширения" width="100%"></a><br>
-  <a href="docs/media/lovox-demo.mp4">Полный ролик со звуком · MP4</a>
 </p>
 
 <p align="center">
